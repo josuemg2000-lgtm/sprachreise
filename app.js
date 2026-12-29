@@ -1,9 +1,11 @@
 const $ = document.getElementById('app');
 const KEY = 'sprachreise-v1';
 const LANGS = {de:{name:'Alemán',flag:'🇩🇪',voice:'de-DE'}, en:{name:'Inglés',flag:'🇬🇧',voice:'en-GB'}};
-const GOAL = 50;
+const AVATARS = ['🦊','🐼','🦁','🐸','🐨','🦉','🐯','🐙','🦄','🐺'];
+const COLORS = {violeta:['#6d4aff','#c04bf2'], azul:['#1668e3','#12b5cb'], verde:['#0f8a5f','#6cbf2a'], naranja:['#e8590c','#f5a300'], rosa:['#d6336c','#ff7aa2']};
+const RANKS = ['Turista','Viajero','Explorador','Residente','Vecino','Experto','Maestro'];
 
-let S = {lang:'de', xp:0, streak:0, last:'', today:0, boxes:{}, best:{}};
+let S = {lang:'de', xp:0, streak:0, last:'', today:0, boxes:{}, best:{}, name:'', avatar:'🦊', color:'violeta', goal:50, sound:true};
 try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
@@ -13,12 +15,42 @@ const ALL = UNITS.flatMap(u => u.words);
 const t = w => w[S.lang];
 const wkey = w => S.lang + ':' + w.es;
 
+function theme() {
+  const [a, b] = COLORS[S.color] || COLORS.violeta;
+  document.documentElement.style.setProperty('--main', a);
+  document.documentElement.style.setProperty('--main2', b);
+}
+
+// Sonidos generados en el propio móvil: no hacen falta archivos.
+let audio;
+function beep(...notes) {
+  if (!S.sound) return;
+  try {
+    audio ||= new AudioContext(); audio.resume();
+    notes.forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + i * .09;
+      o.frequency.value = f; g.gain.setValueAtTime(.12, at); g.gain.exponentialRampToValueAtTime(.001, at + .18);
+      o.connect(g).connect(audio.destination); o.start(at); o.stop(at + .2);
+    });
+  } catch {}
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement('i'); c.className = 'confetti';
+    c.style.cssText = `left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 85% 60%);animation-delay:${Math.random()*.4}s`;
+    document.body.append(c); setTimeout(() => c.remove(), 2600);
+  }
+}
+
 function addXP(n) {
+  beep(660, 880);
   if (S.last !== day()) { S.streak = S.last === day(-1) ? S.streak + 1 : 1; S.last = day(); S.today = 0; }
   S.xp += n; S.today += n; save();
 }
 // Repaso espaciado (cajas de Leitner): acertar aleja el repaso, fallar lo trae a hoy.
 function mark(w, ok) {
+  if (!ok) beep(220, 180);
   const b = S.boxes[wkey(w)] || {n:0};
   b.n = ok ? Math.min(b.n + 1, 5) : 0;
   b.due = day([0,1,2,4,8,16][b.n]);
@@ -45,7 +77,7 @@ const on = (sel, fn) => $.querySelectorAll(sel).forEach((b, i) => b.onclick = ()
 
 history.replaceState({v:'home'}, '');
 const push = v => history.pushState({v}, '');
-window.onpopstate = e => { if (e.state?.v === 'unit' && current) unit(current); else home(); };
+window.onpopstate = e => { theme(); if (e.state?.v === 'unit' && current) unit(current); else home(); };
 const back = () => history.back();
 
 function bar(title) {
@@ -54,22 +86,59 @@ function bar(title) {
 const wireBack = () => el('back').onclick = back;
 
 function home() {
-  current = null;
+  if (!S.name) return profile(true);
+  current = null; theme();
   const today = S.last === day() ? S.today : 0;
   const streak = S.last === day() || S.last === day(-1) ? S.streak : 0;
   const due = dueWords().length;
+  const level = Math.floor(S.xp / 200), pct = Math.min(100, today / S.goal * 100);
+  const hour = new Date().getHours();
+  const hello = S.lang === 'de' ? (hour < 12 ? 'Guten Morgen' : hour < 19 ? 'Guten Tag' : 'Guten Abend') : (hour < 12 ? 'Good morning' : hour < 19 ? 'Good afternoon' : 'Good evening');
   show(`
-  <header class="home"><h1>SprachReise</h1><p>Tu viaje al alemán y al inglés · 100% gratis</p></header>
+  <header class="hero">
+    <div class="who"><span class="avatar">${S.avatar}</span><div><small>${hello},</small><h1 id="name"></h1></div><button id="cfg" aria-label="Ajustes">⚙️</button></div>
+    <div class="today"><div class="ring" style="--p:${pct}"><b>${today >= S.goal ? '✅' : Math.round(pct) + '%'}</b></div>
+    <div><b>Meta de hoy</b><small>${Math.min(today, S.goal)} de ${S.goal} puntos</small><small>Nivel ${level + 1} · ${RANKS[Math.min(level, RANKS.length - 1)]}</small></div></div>
+  </header>
   <div class="langs">${Object.entries(LANGS).map(([k,l]) => `<button data-l="${k}" class="${k===S.lang?'sel':''}">${l.flag} ${l.name}</button>`).join('')}</div>
   <div class="stats"><div><b>🔥 ${streak}</b>días seguidos</div><div><b>⭐ ${S.xp}</b>puntos</div><div><b>📚 ${learned(ALL)}</b>palabras</div></div>
-  <div class="goal"><span>Meta de hoy: ${Math.min(today,GOAL)} / ${GOAL}${today>=GOAL?' ✅':''}</span><progress max="${GOAL}" value="${today}"></progress></div>
   <button class="wide" id="review" ${due?'':'disabled'}>🔁 ${due?`Repasar ${due} palabras`:'Nada que repasar hoy'}</button>
-  <h3>Lecciones</h3>
-  <div class="grid">${UNITS.map(u => `<button class="card"><span class="ic">${u.icon}</span><b>${u.name}</b><progress max="${u.words.length}" value="${learned(u.words)}"></progress></button>`).join('')}</div>
+  <h3>Tu camino</h3>
+  <div class="grid">${UNITS.map((u, i) => { const n = learned(u.words); return `<button class="card" style="--h:${i * 31}"><span class="ic">${n === u.words.length ? '👑' : u.icon}</span><b>${u.name}</b><small>${n}/${u.words.length}</small><progress max="${u.words.length}" value="${n}"></progress></button>`; }).join('')}</div>
   <p class="note">Instalar: en Android, menú ⋮ → «Instalar aplicación». En iPhone, botón Compartir → «Añadir a pantalla de inicio».</p>`);
+  el('name').textContent = S.name;
+  el('cfg').onclick = () => { push('profile'); profile(); };
   on('.langs button', b => { S.lang = b.dataset.l; save(); home(); });
   on('.card', (_, i) => { push('unit'); unit(UNITS[i]); });
   el('review').onclick = () => { push('game'); quiz(shuffle(dueWords()).slice(0, 15), 'Repaso'); };
+}
+
+function profile(first = false) {
+  current = null; theme();
+  const pick = {avatar: S.avatar, color: S.color, goal: S.goal, sound: S.sound};
+  show(`${first ? '<div class="done"><div class="big">✈️</div><h2>¡Bienvenido a SprachReise!</h2><p>Hazla tuya en un momento.</p></div>' : bar('Ajustes')}
+  <form id="f">
+  <h3>¿Cómo te llamas?</h3><input id="in" maxlength="20" autocomplete="given-name" placeholder="Tu nombre">
+  <h3>Elige tu compañero</h3><div class="choices" data-k="avatar">${AVATARS.map(x => `<button type="button" data-v="${x}">${x}</button>`).join('')}</div>
+  <h3>Tu color</h3><div class="choices" data-k="color">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-v="${k}" aria-label="${k}" style="background:linear-gradient(135deg,${c[0]},${c[1]})"></button>`).join('')}</div>
+  <h3>Meta diaria</h3><div class="choices" data-k="goal">${[[30,'Tranquila'],[50,'Normal'],[100,'Intensa']].map(([v, n]) => `<button type="button" data-v="${v}">${n}<small>${v} pts</small></button>`).join('')}</div>
+  <h3>Sonidos</h3><div class="choices" data-k="sound"><button type="button" data-v="true">🔔 Sí</button><button type="button" data-v="false">🔕 No</button></div>
+  <button class="wide">${first ? 'Empezar mi viaje' : 'Guardar'}</button></form>`);
+  if (!first) wireBack();
+  el('in').value = S.name;
+  const paint = () => $.querySelectorAll('.choices button').forEach(b => b.classList.toggle('sel', String(pick[b.parentNode.dataset.k]) === b.dataset.v));
+  on('.choices button', b => {
+    const k = b.parentNode.dataset.k, v = b.dataset.v;
+    pick[k] = k === 'goal' ? +v : k === 'sound' ? v === 'true' : v;
+    if (k === 'color') { const old = S.color; S.color = v; theme(); S.color = old; }
+    paint();
+  });
+  paint();
+  el('f').onsubmit = e => {
+    e.preventDefault();
+    Object.assign(S, pick, {name: el('in').value.trim() || 'Viajero'}); save();
+    first ? home() : back();
+  };
 }
 
 const GAMES = [
@@ -97,6 +166,7 @@ function unit(u) {
 }
 
 function done(title, score, total, again) {
+  if (score >= total / 2) { confetti(); beep(523, 659, 784, 1047); }
   show(`${bar(title)}<div class="done"><div class="big">${score === total ? '🏆' : score >= total/2 ? '🎉' : '💪'}</div>
   <h2>${score} de ${total}</h2><p>${score === total ? '¡Perfecto!' : '¡Sigue así!'}</p>
   <button class="wide" id="again">Otra vez</button><button class="wide alt" id="out">Volver</button></div>`);
@@ -258,7 +328,7 @@ function timed(u) {
     el('time').textContent = --left;
     if (left > 0) return later(tick, 1000);
     const record = score > (S.best[bestKey] || 0);
-    if (record) { S.best[bestKey] = score; save(); }
+    if (record) { S.best[bestKey] = score; save(); confetti(); }
     show(`${bar('Contrarreloj')}<div class="done"><div class="big">${record ? '🏆' : '⏱️'}</div><h2>${score} aciertos</h2>
     <p>${record ? '¡Nuevo récord!' : 'Récord: ' + S.best[bestKey]}</p><button class="wide" id="again">Otra vez</button></div>`);
     wireBack(); el('again').onclick = () => timed(u);

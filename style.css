@@ -1,5 +1,5 @@
-:root{--bg:#f6f5ff;--card:#fff;--ink:#1d1b33;--muted:#6b6885;--main:#5b45e0;--ok:#168a4a;--bad:#c93636;--line:#e3e0f5}
-@media (prefers-color-scheme:dark){:root{--bg:#12111d;--card:#1e1c2e;--ink:#f1f0fa;--muted:#a5a2bd;--main:#8d7bff;--line:#322f4a}}
+:root{--bg:#f6f5ff;--card:#fff;--ink:#1d1b33;--muted:#6b6885;--main:#6d4aff;--main2:#c04bf2;--ok:#168a4a;--bad:#c93636;--line:#e3e0f5}
+@media (prefers-color-scheme:dark){:root{--bg:#12111d;--card:#1e1c2e;--ink:#f1f0fa;--muted:#a5a2bd;--line:#322f4a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
 #app{max-width:520px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
@@ -52,3 +52,27 @@ input{width:100%;font-size:1.3rem;padding:14px;border-radius:14px;border:2px sol
 .done{text-align:center;padding-top:30px}
 .big{font-size:5rem}
 .note{font-size:.85rem;margin-top:22px}
+
+.hero{display:block;background:linear-gradient(135deg,var(--main),var(--main2));color:#fff;border-radius:24px;padding:18px;box-shadow:0 10px 24px color-mix(in srgb,var(--main) 35%,transparent)}
+.hero small,.today small{color:#fffd;display:block}
+.who{display:flex;align-items:center;gap:12px}
+.who>div{flex:1;min-width:0}
+.who h1{color:#fff;font-size:1.6rem;overflow-wrap:anywhere}
+.avatar{font-size:2.4rem;background:#fff3;border-radius:50%;width:64px;height:64px;display:grid;place-items:center}
+#cfg{background:#fff3;border:0;width:48px}
+.today{display:flex;align-items:center;gap:16px;margin-top:16px}
+.ring{width:76px;height:76px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,#0006 74%,transparent 76%),conic-gradient(#fff calc(var(--p)*1%),#fff4 0)}
+.wide,.langs .sel{background:linear-gradient(135deg,var(--main),var(--main2))}
+.card{border:0;border-radius:20px;background:linear-gradient(160deg,hsl(var(--h,255) 75% 60%/.28),var(--card) 75%);box-shadow:0 4px 12px #0002}
+.game{--h:255;background:linear-gradient(160deg,color-mix(in srgb,var(--main) 25%,var(--card)),var(--card) 75%)}
+button{transition:transform .12s}
+button:active:not(:disabled){transform:scale(.95)}
+.card,.prompt,.done,.flash{animation:in .3s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices button{min-width:56px;flex:1;font-size:1.2rem}
+.choices small{display:block;font-size:.75rem}
+.choices button.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;animation:fall 2s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
