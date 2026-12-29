@@ -356,3 +356,7 @@ body.angry{--main:#d93025;--main2:#ff7a18}
 @keyframes wander{from{translate:-10px -12px}to{translate:12px 10px}}
 @keyframes fly-across{from{translate:-40px 10px}to{translate:110vw -30px}}
 @keyframes sail{from{translate:-22px 0;rotate:-6deg}to{translate:40px 10px;rotate:6deg}}
+
+/* mascota con cara */
+img.koffi{border-radius:24%;box-shadow:0 8px 20px #0006;transform-origin:50% 90%}
+.cheer img.koffi,.msg img.koffi{border-radius:50%}
