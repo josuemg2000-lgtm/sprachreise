@@ -98,7 +98,7 @@ function wireInstall() {
     if (installEvent) { const e = installEvent; installEvent = null; e.prompt(); return; }
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     el('how').textContent = ios
-      ? 'En iPhone: abre esta página en Safari, pulsa Compartir (el cuadrado con la flecha) y luego «Añadir a pantalla de inicio».'
+      ? 'En iPhone (Safari): pulsa ••• abajo a la derecha, luego Compartir, baja (o pulsa «Ver más») y elige «Añadir a pantalla de inicio» → «Añadir».'
       : 'En Android: abre esta página en Chrome (no dentro de WhatsApp u otra app), pulsa el menú ⋮ y luego «Instalar aplicación» o «Añadir a pantalla de inicio».';
     el('how').hidden = false;
   };
