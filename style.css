@@ -230,3 +230,41 @@ body.angry{--main:#d93025;--main2:#ff7a18}
 .top .gear{margin-left:0;border-radius:99px;min-height:44px;width:44px;flex:none}
 .top .flagbtn{min-width:0}
 .top{gap:6px}.top .pill,.top .flagbtn{white-space:nowrap;padding:9px 10px}
+
+/* mapa del viaje */
+.map{position:relative;margin:8px 0}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.road,.walked{fill:none;stroke-linecap:round;stroke-width:12}
+.road{stroke:var(--line);stroke-dasharray:2 18}
+.walked{stroke:#ffc800}
+.stop{position:absolute;transform:translate(-50%,-38px);width:104px;padding:0;border:0;background:none;box-shadow:none!important;display:flex;flex-direction:column;align-items:center}
+.stop:active:not(:disabled){transform:translate(-50%,-38px) scale(.92)}
+.stop span{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font-size:2rem;background:var(--card);border:4px solid var(--line);box-shadow:0 6px 0 var(--line)}
+.stop b{font-size:.78rem;margin-top:8px;background:color-mix(in srgb,var(--bg) 85%,transparent);border-radius:99px;padding:1px 8px;line-height:1.3}
+.stop.done span{background:#2faa5e;border-color:#9ff0bd;box-shadow:0 6px 0 #16703b}
+.stop.here span{border-color:#ffc800;animation:here 1.2s ease-in-out infinite}
+.stop.city span{width:82px;height:82px;border-radius:26px;background:linear-gradient(150deg,var(--main),var(--main2));border-color:#fff8}
+.stop.city b{font-size:.95rem}
+.stop .me{position:absolute;top:-30px;font-style:normal;font-size:2rem;animation:float 1.4s ease-in-out infinite}
+@keyframes here{50%{box-shadow:0 0 0 12px #ffc80033}}
+/* frases con pista */
+.phrase{cursor:pointer}
+/* llamada */
+.call{text-align:center;padding-top:8px}
+.call .koffi{width:130px;height:130px}
+.call .opts{margin-top:14px}
+.call .ask{font-size:1.5rem;font-weight:800}
+.call .hang{background:#d93025;color:#fff;border:0;margin-top:8px}
+.call .answer{background:#1f9d55;color:#fff;border:0;animation:shake .5s ease-in-out infinite}
+/* charla */
+.chat{display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
+.msg{display:flex;align-items:flex-end;gap:8px;animation:in .25s}
+.msg .koffi{width:48px;height:48px;flex:none}
+.msg span{background:var(--card);padding:12px 14px;border-radius:18px 18px 18px 4px;max-width:80%}
+.msg.mine{justify-content:flex-end}
+.msg.mine span{background:linear-gradient(135deg,var(--main),var(--main2));color:#fff;border-radius:18px 18px 4px 18px}
+.quick{display:flex;flex-wrap:wrap;gap:8px}
+.quick button{flex:1 1 45%}
+.cheer{position:fixed;right:10px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:8;display:flex;align-items:center;gap:6px;pointer-events:none;animation:in .25s}
+.cheer .koffi{width:64px;height:64px}
+.cheer span{background:#fff;color:#1d1b33;font-weight:800;border-radius:16px;padding:8px 12px;box-shadow:0 6px 16px #0005}
