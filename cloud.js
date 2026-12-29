@@ -114,19 +114,35 @@ async function removeAccount() {
   catch { toast('No se pudo borrar. Revisa la conexión.'); }
 }
 
-// --- bloque de cuenta en Ajustes y en la bienvenida ---
+// --- la cuenta vive en su propia pantalla, detrás de la ruedita de Ajustes ---
 function accountBox() {
-  document.getElementById('account')?.remove();
-  if (!document.getElementById('f') || !el('in') || (!session && !googleOn)) return;
-  const d = document.createElement('div'); d.id = 'account'; d.className = 'tip';
-  d.innerHTML = session
-    ? `<b>Tu cuenta</b><small id="mail"></small><small>${syncStatus}</small><button type="button" class="wide alt" id="out">Cerrar sesión</button><button type="button" class="link" id="del">Borrar mi cuenta</button>`
-    : `<b>Guarda tu progreso</b><small>Entra para no perderlo si cambias de móvil.</small><button type="button" class="wide" id="google">Entrar con Google</button><small>Al entrar aceptas la <a href="privacidad.html">política de privacidad</a>.</small>`;
-  el('f').before(d); // arriba del todo, a la vista
+  const slot = el('account');
+  if (!slot) return;
+  if (!session && !googleOn) { slot.innerHTML = '<small>Ahora no se puede iniciar sesión. Revisa la conexión.</small>'; return; }
+  slot.innerHTML = session
+    ? `<b>Sesión iniciada</b><small id="mail"></small><small>${syncStatus}</small><button type="button" class="wide alt" id="out">Cerrar sesión</button><button type="button" class="link danger" id="del">Borrar mi cuenta</button>`
+    : `<b>Estás como invitado</b><small>Tu progreso solo está en este móvil. Entra para no perderlo.</small><button type="button" class="wide" id="google">Entrar con Google</button><small><a href="privacidad.html">Política de privacidad</a></small>`;
   if (!session) return void (el('google').onclick = login);
   el('mail').textContent = session.email;
   el('out').onclick = logout; el('del').onclick = removeAccount;
 }
+function account() {
+  current = null;
+  show(`${bar('Cuenta')}<div id="account" class="tip"></div>`);
+  wireBack(); accountBox();
+}
+const baseProfile = profile;
+profile = first => {
+  baseProfile(first);
+  if (first) return;
+  const b = document.createElement('button');
+  b.className = 'gear'; b.textContent = '⚙️'; b.setAttribute('aria-label', 'Cuenta');
+  b.onclick = () => { push('account'); account(); };
+  $.querySelector('header').append(b);
+};
+const basePop = window.onpopstate;
+window.onpopstate = e => e.state?.v === 'profile' ? profile() : basePop(e);
+
 // --- pantalla de entrada: Google o invitado ---
 function gate() {
   if (session || S.guest || !googleOn || document.getElementById('gate')) return;
@@ -134,7 +150,7 @@ function gate() {
   g.innerHTML = `<div class="gate-box"><div class="big">🌍</div><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
     <button class="gbtn" id="ggoogle"><b>G</b> Entrar con Google</button>
     <button class="ghost" id="gguest">Entrar como invitado</button>
-    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 16</small></div>`;
+    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 17</small></div>`;
   document.body.append(g);
   el('ggoogle').onclick = login;
   el('gguest').onclick = () => {
@@ -147,9 +163,6 @@ function gate() {
     el('mguest').onclick = () => { S.guest = true; save(); g.remove(); };
   };
 }
-
-const baseProfile = profile;
-profile = first => { baseProfile(first); accountBox(); };
 
 (async () => {
   if (!new URLSearchParams(location.search).has('code')) gate();
