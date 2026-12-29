@@ -123,13 +123,16 @@ function home() {
   <div class="langs">${Object.entries(LANGS).map(([k,l]) => `<button data-l="${k}" class="${k===S.lang?'sel':''}">${l.flag} ${l.name}</button>`).join('')}</div>
   <div class="stats"><div><b>🔥 ${streak}</b>días seguidos</div><div><b>⭐ ${S.xp}</b>puntos</div><div><b>📚 ${learned(ALL)}</b>palabras</div></div>
   <button class="wide" id="review" ${due?'':'disabled'}>🔁 ${due?`Repasar ${due} palabras`:'Nada que repasar hoy'}</button>
+  <h3>Conversaciones</h3>
+  <div class="grid">${TALKS.map(c => `<button class="card talk"><span class="ic">${c.icon}</span><b>${c.name}</b></button>`).join('')}</div>
   <h3>Tu camino</h3>
   <div class="grid">${UNITS.map((u, i) => { const n = learned(u.words); return `<button class="card" style="--h:${i * 31}"><span class="ic">${n === u.words.length ? '👑' : u.icon}</span><b>${u.name}</b><small>${n}/${u.words.length}</small><progress max="${u.words.length}" value="${n}"></progress></button>`; }).join('')}</div>`);
   wireInstall();
   el('name').textContent = S.name;
   el('cfg').onclick = () => { push('profile'); profile(); };
   on('.langs button', b => { S.lang = b.dataset.l; save(); home(); });
-  on('.card', (_, i) => { push('unit'); unit(UNITS[i]); });
+  on('.card:not(.talk)', (_, i) => { push('unit'); unit(UNITS[i]); });
+  on('.talk', (_, i) => { push('game'); talk(TALKS[i]); });
   el('review').onclick = () => { push('game'); quiz(shuffle(dueWords()).slice(0, 15), 'Repaso'); };
 }
 
@@ -162,6 +165,71 @@ function profile(first = false) {
   };
 }
 
+function talk(c) {
+  let i = 0, score = 0;
+  const line = s => { const [es, de, en] = s.split('|'); return {es, de, en}; };
+  const next = () => {
+    if (i === c.turns.length) return done(c.name, score, c.turns.length, () => talk(c));
+    const [q, ...answers] = c.turns[i].map(line), right = answers[0], opts = shuffle(answers);
+    show(`${bar(c.icon + ' ' + c.name)}<progress max="${c.turns.length}" value="${i}"></progress>
+    <button class="bubble" id="q"><b>${t(q)} 🔊</b><small>${q.es}</small></button><p class="hint">¿Qué contestas?</p>
+    <div class="opts">${opts.map(o => `<button>${t(o)}</button>`).join('')}</div><p id="fb" class="fb"></p>`);
+    wireBack(); speak(t(q)); el('q').onclick = () => speak(t(q));
+    let answered = false;
+    on('.opts button', (b, k) => {
+      if (answered) return; answered = true;
+      const ok = opts[k] === right;
+      b.classList.add(ok ? 'ok' : 'bad');
+      $.querySelectorAll('.opts button')[opts.indexOf(right)].classList.add('ok');
+      if (ok) { score++; addXP(10); } else beep(220, 180);
+      el('fb').textContent = right.es; speak(t(right)); i++; later(next, ok ? 2000 : 3500);
+    });
+  };
+  next();
+}
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+function talkAloud(u) {
+  const list = shuffle([...u.words, ...u.phrases]).slice(0, 8);
+  let i = 0, score = 0, rec = null;
+  const next = () => {
+    if (i === list.length) return done('Habla', score, list.length, () => talkAloud(u));
+    const w = list[i];
+    show(`${bar('Habla')}<progress max="${list.length}" value="${i}"></progress>
+    <div class="prompt"><b>${t(w)}</b><small>${w.es}</small></div>
+    <button class="wide alt" id="say">🔊 Escuchar</button>
+    ${Recognition ? '<button class="wide" id="mic">🎤 Hablar</button>' : ''}
+    <p id="fb" class="fb"></p>
+    <div class="row"><button id="no">Me cuesta</button><button id="yes">Lo dije bien</button></div>
+    <p class="note">El micrófono usa el reconocimiento de voz de Apple o Google, que puede enviar el audio a sus servidores. Si no funciona, repite en voz alta y puntúate tú.</p>`);
+    wireBack();
+    let answered = false;
+    const finish = (ok, msg) => {
+      if (answered) return; answered = true;
+      rec?.abort(); el('fb').textContent = msg;
+      if (ok) { score++; addXP(6); } i++; later(next, 1200);
+    };
+    el('say').onclick = () => speak(t(w), .8);
+    el('yes').onclick = () => finish(true, '¡Bien!');
+    el('no').onclick = () => { speak(t(w), .5); finish(false, 'La repasaremos'); };
+    if (!Recognition) return;
+    el('mic').onclick = () => {
+      rec?.abort(); speechSynthesis?.cancel();
+      const g = gen;
+      rec = new Recognition(); rec.lang = LANGS[S.lang].voice; rec.maxAlternatives = 3;
+      rec.onresult = e => {
+        if (g !== gen || answered) return;
+        const heard = [...e.results[0]].map(r => r.transcript);
+        if (heard.some(h => norm(h) === norm(t(w)))) finish(true, '¡Perfecto!');
+        else el('fb').textContent = `He entendido «${heard[0]}». Prueba otra vez.`;
+      };
+      rec.onerror = () => { if (g === gen && !answered) el('fb').textContent = 'El micrófono no está disponible. Puntúate tú abajo.'; };
+      try { rec.start(); el('fb').textContent = 'Te escucho…'; } catch { el('fb').textContent = 'El micrófono no está disponible.'; }
+    };
+  };
+  next();
+}
+
 const GAMES = [
   ['🃏','Tarjetas', u => cards(u)],
   ['✅','Elige', u => quiz(shuffle(u.words), 'Elige')],
@@ -170,6 +238,7 @@ const GAMES = [
   ['⌨️','Escribe', u => write(u)],
   ['🔤','Ordena la frase', u => order(u)],
   ['⏱️','Contrarreloj', u => timed(u)],
+  ['🎤','Habla', u => talkAloud(u)],
   ['🎯','der · die · das', () => articles(), 'de'],
 ];
 
