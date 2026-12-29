@@ -24,6 +24,7 @@ Hablas de una jornada muy larga del día anterior.|Cambiarás de casa dentro de 
 Mandas tus papeles para optar a un puesto.|Quieres saber el último día para entregar algo.|El médico te ha dicho que hoy no trabajes.|Quieres cobrar más.
 `.trim().split('\n').map(r => r.split('|'));
 
+PISTAS.push(...HIGH_PHRASE_HINTS);
 const baseUnit = unit;
 unit = u => {
   baseUnit(u);
@@ -44,16 +45,20 @@ unit = u => {
 
 // ---------- el viaje ----------
 const ROUTES = {
-  de: ['Frankfurt','Colonia','Hamburgo','Berlín','Múnich'], en: ['Dublín','Londres','Mánchester','Edimburgo','Nueva York'],
-  fr: ['Burdeos','Lyon','Marsella','Estrasburgo','París'], it: ['Turín','Milán','Venecia','Florencia','Roma'],
-  pt: ['Oporto','Braga','Coímbra','Faro','Lisboa'], nl: ['Utrecht','Róterdam','La Haya','Eindhoven','Ámsterdam'],
+  de: ['Frankfurt','Colonia','Hamburgo','Berlín','Múnich','Dresde','Núremberg','Stuttgart'], en: ['Dublín','Londres','Mánchester','Edimburgo','Nueva York','Boston','Toronto','Sídney'],
+  fr: ['Burdeos','Lyon','Marsella','Estrasburgo','París','Niza','Bruselas','Montreal'], it: ['Turín','Milán','Venecia','Florencia','Roma','Nápoles','Bolonia','Palermo'],
+  pt: ['Oporto','Braga','Coímbra','Faro','Lisboa','Évora','Funchal','Río de Janeiro'], nl: ['Utrecht','Róterdam','La Haya','Eindhoven','Ámsterdam','Groninga','Maastricht','Amberes'],
+  sv: ['Malmö','Gotemburgo','Upsala','Lund','Estocolmo','Visby','Umeå','Kiruna'], no: ['Stavanger','Bergen','Trondheim','Tromsø','Oslo','Ålesund','Bodø','Kristiansand'],
+  da: ['Odense','Aarhus','Aalborg','Roskilde','Copenhague','Esbjerg','Skagen','Elsinor'],
 };
-const stageUnits = s => UNITS.slice(s * 4, s * 4 + 4);
+// Etapas del viaje: [primera lección, cuántas]. Cada una acaba en una llamada-examen.
+const STAGES = [[0,4],[4,4],[8,4],[12,4],[16,4],[20,2],[22,2],[24,2]];
+const stageUnits = s => UNITS.slice(STAGES[s][0], STAGES[s][0] + STAGES[s][1]);
 const unitDone = u => learned(u.words) >= 8;
 const passed = s => (S.calls?.[S.lang + ':' + s] || 0) >= 70;
 
 function journeyMap() {
-  const stops = ROUTES[S.lang].flatMap((city, s) => [...stageUnits(s).map(u => ({u, s})), {call: s, city, s}]);
+  const stops = ROUTES[S.lang].flatMap((city, s) => [...stageUnits(s).map(u => ({u, s})), {call: s, city: `${city} · ${LEVELS[STAGES[s][0]]}`, s}]);
   const xs = [50, 76, 82, 60, 34, 18, 24], gap = 104, H = stops.length * gap + 30;
   const pos = stops.map((_, i) => [xs[i % xs.length] * 3, 60 + i * gap]);
   const done = stops.map(x => x.u ? unitDone(x.u) : passed(x.call));
@@ -175,7 +180,7 @@ function examEnd(s, pct) {
 }
 
 // ---------- charla con Koffi ----------
-const currentStage = () => { const s = [0,1,2,3,4].find(s => !passed(s)); return s ?? 4; };
+const currentStage = () => { const s = STAGES.findIndex((_, i) => !passed(i)); return s < 0 ? STAGES.length - 1 : s; };
 function chat() {
   const m = mood();
   show(`${bar('Charla con Koffi')}<div class="chat" id="chat"></div><div class="quick">
@@ -196,7 +201,7 @@ function chat() {
   const askTurn = () => {
     const c = TALKS[Math.random() * TALKS.length | 0];
     const [q, right] = c.turns[Math.random() * c.turns.length | 0].map(x => {
-      const [es, de, en, fr, it, pt, nl] = x.split('|'); return {es, de, en, fr, it, pt, nl};
+      const [es, de, en, fr, it, pt, nl, sv, no, da] = x.split('|'); return {es, de, en, fr, it, pt, nl, sv, no, da};
     });
     turn = {q, right, tries: 0};
     const msg = say(`${t(q)} (toca para oírlo)`);
@@ -242,8 +247,8 @@ function chat() {
         speak(t(p), .8);
         msg.onclick = () => msg.textContent = `«${t(p)}» significa: ${p.es}`;
       } else if (i === 2) {
-        const cities = [0,1,2,3,4].filter(passed).length;
-        say(`Llevas ${S.xp} puntos, ${learned(ALL)} palabras, ${streakNow()} días seguidos y ${cities} de 5 ciudades superadas.`);
+        const cities = STAGES.filter((_, i) => passed(i)).length;
+        say(`Llevas ${S.xp} puntos, ${learned(ALL)} palabras, ${streakNow()} días seguidos y ${cities} de ${STAGES.length} ciudades superadas.`);
       } else if (i === 3) { push('game'); callExam(s); }
       else askTurn();
     }, 450);

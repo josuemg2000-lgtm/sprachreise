@@ -24,7 +24,9 @@ los doce meses siguientes|los doce meses que ya pasaron|en un tiempo anterior|m�
 papeles para optar a un puesto|aprender un oficio|diploma al terminar estudios|fecha límite|trabajo que te mandan hacer|quien compra o contrata|papel con lo que hay que pagar|cuando se rompe el contrato|tiempo trabajado de más|papel del médico para no trabajar|hoja con el desglose del sueldo|subir de puesto
 `.trim().split('\n').map(r => r.split('|'));
 
-const stripArticle = s => clean(s.replace(/\(.*?\)/g, ' ')).replace(/^(der|die|das|the|le|la|les|l|il|lo|i|gli|o|a|os|as|de|het|el|los|las|to) /, '');
+PISTAS_PALABRAS.push(...HIGH_WORD_HINTS);
+
+const stripArticle = s => clean(s.replace(/\(.*?\)/g, ' ')).replace(/^(der|die|das|the|le|la|les|l|il|lo|i|gli|o|a|os|as|de|het|el|los|las|to|en|ett|et|ei) /, '');
 
 const clueIndex = new Map();
 UNITS.forEach((u, i) => u.words.forEach((w, j) => {

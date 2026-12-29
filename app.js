@@ -7,6 +7,9 @@ const LANGS = {
   fr:{name:'Francés',flag:'🇫🇷',voice:'fr-FR',hello:['Bonjour','Bonjour','Bonsoir'],keys:'éèêàçù',tip:'Muchas letras finales no se pronuncian: escucha siempre cada palabra.'},
   it:{name:'Italiano',flag:'🇮🇹',voice:'it-IT',hello:['Buongiorno','Buon pomeriggio','Buonasera'],keys:'àèéìòù',tip:'Las consonantes dobles se pronuncian más largas: "nonno" no suena como "nono".'},
   pt:{name:'Portugués',flag:'🇵🇹',voice:'pt-PT',hello:['Bom dia','Boa tarde','Boa noite'],keys:'ãõçáéê',tip:'Es portugués de Portugal. En Brasil cambian algunas palabras: "trem" en vez de "comboio".'},
+  sv:{name:'Sueco',flag:'🇸🇪',voice:'sv-SE',hello:['God morgon','God dag','God kväll'],keys:'åäö',tip:'El artículo determinado va pegado al final: "ett hus" (una casa), "huset" (la casa).'},
+  no:{name:'Noruego',flag:'🇳🇴',voice:'nb-NO',hello:['God morgen','God dag','God kveld'],keys:'æøå',tip:'Es noruego "bokmål". Los verbos no cambian según la persona: jeg er, du er, han er.'},
+  da:{name:'Danés',flag:'🇩🇰',voice:'da-DK',hello:['Godmorgen','Goddag','Godaften'],keys:'æøå',tip:'Se escribe parecido al noruego, pero se pronuncia muy distinto: escucha cada palabra.'},
   nl:{name:'Neerlandés',flag:'🇳🇱',voice:'nl-NL',hello:['Goedemorgen','Goedemiddag','Goedenavond'],keys:'',tip:'La "g" suena parecida a la "j" española.'},
 };
 const AVATARS = ['🦊','🐼','🦁','🐸','🐨','🦉','🐯','🐙','🦄','🐺'];
@@ -144,7 +147,7 @@ function profile(first = false) {
 
 function talk(c) {
   let i = 0, score = 0;
-  const line = s => { const [es, de, en, fr, it, pt, nl] = s.split('|'); return {es, de, en, fr, it, pt, nl}; };
+  const line = s => { const [es, de, en, fr, it, pt, nl, sv, no, da] = s.split('|'); return {es, de, en, fr, it, pt, nl, sv, no, da}; };
   const next = () => {
     if (i === c.turns.length) return done(c.name, score, c.turns.length, () => talk(c));
     const [q, ...answers] = c.turns[i].map(line), right = answers[0], opts = shuffle(answers);
