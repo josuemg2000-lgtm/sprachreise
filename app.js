@@ -428,4 +428,11 @@ function articles() {
   next();
 }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Cuando llega una versión nueva se recarga sola, y se comprueba al volver a la app.
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker;
+  if (sw.controller) sw.addEventListener('controllerchange', () => location.reload(), {once: true});
+  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') r.update().catch(() => {});
+  })).catch(() => {});
+}

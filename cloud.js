@@ -150,7 +150,7 @@ function gate() {
   g.innerHTML = `<div class="gate-box"><div class="big">🌍</div><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
     <button class="gbtn" id="ggoogle"><b>G</b> Entrar con Google</button>
     <button class="ghost" id="gguest">Entrar como invitado</button>
-    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 17</small></div>`;
+    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 18</small></div>`;
   document.body.append(g);
   el('ggoogle').onclick = login;
   el('gguest').onclick = () => {
@@ -172,5 +172,6 @@ function gate() {
   try { googleOn = !!(await api('/auth/v1/settings')).external?.google; } catch {}
   if (!googleOn) document.getElementById('gate')?.remove();
   accountBox();
-  if (session && await sync() && !current && el('flag')) home();
+  // Si la nube ya trae tu nombre, no hace falta la pantalla de bienvenida.
+  if (session && await sync() && !current && (el('flag') || (S.name && $.querySelector('.done h2')))) home();
 })();
