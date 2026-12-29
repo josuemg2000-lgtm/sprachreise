@@ -73,6 +73,38 @@ function journeyMap() {
   </div>`;
 }
 
+// ---------- escuchar al usuario ----------
+const clean = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function distance(a, b) {
+  let row = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j-1] + 1, row[j] + 1, row[j-1] + (a[i-1] !== b[j-1]));
+    row = next;
+  }
+  return row[b.length];
+}
+// El reconocimiento nunca clava la frase: se acepta si se parece lo suficiente.
+const alike = (heard, target) => {
+  const a = clean(heard), b = clean(target);
+  return !!a && 1 - distance(a, b) / Math.max(a.length, b.length) >= .72;
+};
+
+let ear = null;
+const NO_MIC = 'No puedo usar el micrófono aquí. Permite el acceso o abre la app en Safari.';
+function listen(lang, onText, onStatus) {
+  if (!Recognition) return onStatus(NO_MIC);
+  ear?.abort(); speechSynthesis?.cancel();
+  const g = gen;
+  let got = false;
+  const rec = ear = new Recognition();
+  rec.lang = lang; rec.maxAlternatives = 3;
+  rec.onresult = e => { got = true; if (g === gen) onText([...e.results[0]].map(r => r.transcript)); };
+  rec.onerror = e => { got = true; if (g === gen) onStatus(e.error === 'no-speech' ? 'No te he oído. Toca y habla otra vez.' : NO_MIC); };
+  rec.onend = () => { if (!got && g === gen) onStatus('No te he oído. Toca y habla otra vez.'); };
+  try { rec.start(); onStatus('🔴 Te escucho…'); } catch { onStatus(NO_MIC); }
+}
+
 // ---------- examen por llamada ----------
 function callExam(s) {
   const city = ROUTES[S.lang][s];
@@ -89,16 +121,18 @@ function examRound(s) {
   const pool = stageUnits(s).flatMap(u => [...u.phrases, ...u.words]);
   const phrases = shuffle(stageUnits(s).flatMap(u => u.phrases));
   // Mitad de comprensión (oyes y eliges el significado), mitad de respuesta (tú lo dices).
-  const questions = phrases.slice(0, 8).map((p, i) => ({p, listen: i % 2 === 0}));
+  const questions = phrases.slice(0, 8).map((p, i) => ({p, hearing: i % 2 === 0}));
   let i = 0, score = 0;
   const next = () => {
     if (i === questions.length) return examEnd(s, Math.round(score / questions.length * 100));
-    const {p, listen} = questions[i];
+    const {p, hearing} = questions[i];
     const opts = shuffle([p, ...shuffle(pool.filter(x => x.es !== p.es && x.es.includes(' '))).slice(0, 2)]);
     show(`<div class="call">${koffi('waiting')}<p class="hint">📞 En llamada · pregunta ${i + 1} de ${questions.length}</p>
-      ${listen ? `<h2>¿Qué te he dicho?</h2><div class="row"><button id="say">🔊 Repite</button><button id="text">👀 Ver texto</button></div><p class="fb" id="shown"></p>`
-               : `<h2>¿Cómo dirías…?</h2><p class="ask">«${p.es}»</p>${Recognition ? '<button class="wide alt" id="mic">🎤 Decirlo en voz alta</button>' : ''}`}
-      <div class="opts">${opts.map(o => `<button>${listen ? o.es : t(o)}</button>`).join('')}</div><p class="fb" id="fb"></p>
+      ${hearing ? `<h2>¿Qué te he dicho?</h2><div class="row"><button id="say">🔊 Repite</button><button id="text">👀 Ver texto</button></div><p class="fb" id="shown"></p>`
+               : `<h2>¿Cómo dirías…?</h2><p class="ask">«${p.es}»</p>`}
+      <button class="mic" id="mic">🎤</button><p class="hint" id="heard">${hearing ? 'Toca y dime en español qué significa' : 'Toca y dilo en ' + LANGS[S.lang].name.toLowerCase()}</p>
+      <p class="hint">O toca la respuesta:</p>
+      <div class="opts">${opts.map(o => `<button>${hearing ? o.es : t(o)}</button>`).join('')}</div><p class="fb" id="fb"></p>
       <button class="hang" id="no">📵 Colgar</button></div>`);
     el('no').onclick = back;
     let answered = false;
@@ -112,24 +146,16 @@ function examRound(s) {
       speak(t(p)); i++; later(next, ok ? 1600 : 3200);
     };
     buttons.forEach((b, k) => b.onclick = () => answer(k));
-    if (listen) {
+    if (hearing) {
       later(() => speak(t(p)), 350);
       el('say').onclick = () => speak(t(p), .7);
       el('text').onclick = () => el('shown').textContent = t(p);
-    } else if (Recognition) {
-      el('mic').onclick = () => {
-        const g = gen, rec = new Recognition();
-        rec.lang = LANGS[S.lang].voice;
-        rec.onresult = e => {
-          if (g !== gen || answered) return;
-          const heard = e.results[0][0].transcript;
-          if (norm(heard) === norm(t(p))) answer(opts.indexOf(p));
-          else el('fb').textContent = `He entendido «${heard}». Repite o elige abajo.`;
-        };
-        rec.onerror = () => { if (g === gen) el('fb').textContent = 'El micrófono no va. Elige una respuesta.'; };
-        try { rec.start(); el('fb').textContent = 'Te escucho…'; } catch {}
-      };
     }
+    el('mic').onclick = () => !answered && listen(hearing ? 'es-ES' : LANGS[S.lang].voice, heard => {
+      if (answered) return;
+      if (heard.some(h => alike(h, hearing ? p.es : t(p)))) answer(opts.indexOf(p));
+      else el('heard').textContent = `He entendido «${heard[0]}». Prueba otra vez o toca la respuesta.`;
+    }, msg => el('heard').textContent = msg);
   };
   show(`<div class="call">${koffi('happy')}<h2 id="hi"></h2><p class="hint">Vamos a empezar…</p></div>`);
   el('hi').textContent = `${LANGS[S.lang].hello[1]}, ${S.name}!`;
@@ -153,7 +179,8 @@ const currentStage = () => { const s = [0,1,2,3,4].find(s => !passed(s)); return
 function chat() {
   const m = mood();
   show(`${bar('Charla con Koffi')}<div class="chat" id="chat"></div><div class="quick">
-    <button>¿Qué estudio hoy?</button><button>Enséñame una frase</button><button>¿Cómo voy?</button><button>📞 Llámame</button></div>`);
+    <button>¿Qué estudio hoy?</button><button>Enséñame una frase</button><button>¿Cómo voy?</button><button>📞 Llámame</button><button>🗣️ Conversemos</button></div>
+    <button class="mic" id="mic" aria-label="Hablar con Koffi">🎤</button><p class="hint center" id="heard">Toca y pregúntame algo</p>`);
   wireBack();
   const say = (text, mine = false) => {
     const d = document.createElement('div'); d.className = 'msg' + (mine ? ' mine' : '');
@@ -163,8 +190,46 @@ function chat() {
     return s;
   };
   say(`¡${LANGS[S.lang].hello[1]}, ${S.name}! ${m.text}`);
-  on('.quick button', (b, i) => {
-    say(b.textContent, true);
+  const reply = (text, voice) => { say(text); speak(voice || text); };
+  // Koffi pregunta en el idioma que estudias y escucha tu respuesta.
+  let turn = null;
+  const askTurn = () => {
+    const c = TALKS[Math.random() * TALKS.length | 0];
+    const [q, right] = c.turns[Math.random() * c.turns.length | 0].map(x => {
+      const [es, de, en, fr, it, pt, nl] = x.split('|'); return {es, de, en, fr, it, pt, nl};
+    });
+    turn = {q, right, tries: 0};
+    const msg = say(`${t(q)} (toca para oírlo)`);
+    msg.onclick = () => speak(t(q));
+    speak(t(q));
+    say(`Contéstame: «${right.es}»`);
+    el('heard').textContent = 'Toca el micrófono y contesta en ' + LANGS[S.lang].name.toLowerCase();
+  };
+  const judge = heard => {
+    say(heard[0], true);
+    if (heard.some(h => alike(h, t(turn.right)))) {
+      addXP(10); hit(true); turn = null; say('✅ ¡Perfecto! Te he entendido. Otra más…'); later(askTurn, 1200);
+    } else if (++turn.tries < 2) {
+      say(`Casi. Se dice: «${t(turn.right)}». Repítelo.`); speak(t(turn.right), .7);
+    } else {
+      say(`Se dice «${t(turn.right)}». Seguimos con otra.`); turn = null; later(askTurn, 1500);
+    }
+  };
+  const actions = [];
+  const command = heard => {
+    const text = clean(heard.join(' '));
+    say(heard[0], true);
+    const i = /llama|examen/.test(text) ? 3 : /convers|pregunta|habla/.test(text) ? 4 : /frase/.test(text) ? 1 : /como voy|puntos|progreso/.test(text) ? 2 : /estudi|leccion|hago/.test(text) ? 0 : -1;
+    if (i < 0) return reply('No te he entendido. Di «qué estudio», «una frase», «cómo voy», «llámame» o «conversemos».');
+    actions[i]();
+  };
+  el('mic').onclick = () => listen(turn ? LANGS[S.lang].voice : 'es-ES', heard => {
+    el('heard').textContent = '';
+    turn ? judge(heard) : command(heard);
+  }, msg => el('heard').textContent = msg);
+  on('.quick button', (b, i) => { say(b.textContent, true); actions[i](); });
+  [0, 1, 2, 3, 4].forEach(i => actions[i] = () => {
+    turn = null;
     later(() => {
       const s = currentStage(), units = stageUnits(s);
       if (i === 0) {
@@ -179,7 +244,8 @@ function chat() {
       } else if (i === 2) {
         const cities = [0,1,2,3,4].filter(passed).length;
         say(`Llevas ${S.xp} puntos, ${learned(ALL)} palabras, ${streakNow()} días seguidos y ${cities} de 5 ciudades superadas.`);
-      } else { push('game'); callExam(s); }
+      } else if (i === 3) { push('game'); callExam(s); }
+      else askTurn();
     }, 450);
   });
 }
