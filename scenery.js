@@ -68,7 +68,7 @@ function goalCard() {
   const s = currentStage(), city = ROUTES[S.lang][s], units = stageUnits(s), need = units.length * 8;
   const have = units.reduce((n, u) => n + Math.min(8, learned(u.words)), 0);
   const all = STAGES.every((_, i) => passed(i));
-  return `<div class="goalcard">${PHOTOS[S.lang] ? `<img src="${PHOTOS[S.lang][s % 2]}" alt="">` : scene(S.lang, passed(s))}
+  return `<div class="goalcard">${PHOTOS[S.lang] ? `<img src="${PHOTOS[S.lang][s % PHOTOS[S.lang].length]}" alt="">` : scene(S.lang, passed(s))}
     <b>${all ? '🏆 ¡Viaje completado!' : `📍 Próxima postal: ${city}`}</b>
     <small>${all ? 'Has encendido todas las ciudades.' : have < need ? `Te faltan ${need - have} palabras y aprobar su llamada.` : '¡Ya puedes hacer la llamada para encenderla!'}</small>
     <progress max="${need}" value="${have}"></progress></div>`;
@@ -174,10 +174,13 @@ function panel(lang, i) {
 }
 
 // ---------- mapas con imagen: el camino es el río ----------
-// Para añadir un país, basta con sus dos imágenes (día y noche) con la misma composición.
-const PHOTOS = {de: ['de-day.jpg', 'de-night.jpg']};
+// Tres o más escenas distintas por país, con el río en el mismo sitio. La última es de noche.
+const scenes3 = l => [1, 2, 3].map(n => `bg-${l}-${n}.jpg`);
+const PHOTOS = {de: ['de-day.jpg', 'bg-de-3.jpg', 'bg-de-4.jpg', 'de-night.jpg'], en: scenes3('en'), fr: scenes3('fr'), it: scenes3('it'),
+  pt: scenes3('pt'), nl: scenes3('nl'), sv: scenes3('sv'), no: scenes3('no'), da: scenes3('da')};
+const isNight = src => /night|-3\.jpg/.test(src) && src !== 'bg-de-3.jpg';
 // Centro del río en la imagen (x, y de 0 a 1), de lejos a cerca.
-const RIVER = [[.73,.235], [.61,.355], [.45,.475], [.44,.595], [.23,.715], [.33,.865]];
+const RIVER = [[.73,.17], [.6,.315], [.45,.465], [.42,.615], [.24,.76], [.36,.905]];
 const OVERLAP = .94;
 
 function riverMap(map) {
@@ -202,12 +205,12 @@ function riverMap(map) {
   svg.innerHTML = `<path class="road" d="${curve(pos)}"/><path class="walked" d="${curve(pos.slice(0, Math.max(0, here) + 1))}"/>`;
   const spot = (i, k, a, b) => ((i * a + k * b) % 100);
   map.insertAdjacentHTML('afterbegin', times(panels, p => {
-    const night = p % 2 === 1;
+    const src = PHOTOS[S.lang][p % PHOTOS[S.lang].length], night = isNight(src);
     // Brillos en el agua, a lo largo del río; estrellas o pájaros en el cielo.
     const glints = times(16, k => { const [x, y] = RIVER[k % RIVER.length]; return `<i class="shine" style="left:${x * 100 + (k * 37) % 17 - 8}%;top:${y * 100 + (k * 13) % 9 - 4}%;animation-delay:${-k * .37}s"></i>`; });
     const sky = times(night ? 14 : 0, k => `<i class="twinkle" style="left:${spot(p, k, 7, 29)}%;top:${1 + (k * 7) % 11}%;animation-delay:${-k * .29}s"></i>`);
     const fireflies = night ? times(12, k => `<i class="firefly" style="left:${spot(p, k, 3, 43)}%;top:${55 + (k * 17) % 42}%;animation-delay:${-k * .6}s"></i>`) : '';
-    return `<div class="photo" style="top:${p * H * OVERLAP}px;height:${H}px"><img src="${PHOTOS[S.lang][p % 2]}" alt="" loading="${p ? 'lazy' : 'eager'}">
+    return `<div class="photo" style="top:${p * H * OVERLAP}px;height:${H}px"><img src="${src}" alt="" loading="${p ? 'lazy' : 'eager'}">
       ${glints}${sky}${fireflies}
       <span class="flyer" style="top:13%;animation-delay:${-p * 3}s">${night ? '✨' : '🕊️'}</span>
       <span class="drifter" style="left:${p % 2 ? 68 : 8}%;top:${p % 2 ? 40 : 56}%">🎈</span>
