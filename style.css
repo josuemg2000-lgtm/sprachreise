@@ -192,3 +192,4 @@ nav button span{font-size:1.3rem}
 .modal{position:fixed;inset:0;display:flex;padding:24px;background:#000b}
 .modal>div{margin:auto;max-width:360px;background:var(--card);color:var(--ink);border-radius:24px;padding:22px}
 .modal .big{font-size:3.5rem}
+html{background:var(--bg)}
