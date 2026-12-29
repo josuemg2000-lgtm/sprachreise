@@ -288,20 +288,35 @@ body.angry{--main:#d93025;--main2:#ff7a18}
 .stop.city span{position:relative}
 .stop.city em{position:absolute;top:-10px;right:-14px;font-style:normal;font-size:.8rem;font-weight:800;background:#ffc800;color:#241a00;border-radius:99px;padding:2px 8px}
 
-/* paisajes del país */
-.map{isolation:isolate;border-radius:28px;background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 55%,var(--bg)),color-mix(in srgb,var(--c2) 38%,var(--bg)) 35%,color-mix(in srgb,var(--c3) 30%,var(--bg)) 65%,color-mix(in srgb,var(--c1) 55%,var(--bg)))}
-.map .deco,.map .land{position:absolute;z-index:0;pointer-events:none}
-.map svg.scene{position:static;width:100%;height:auto}
-.land{left:0;right:0}
-.scene{filter:grayscale(1) brightness(.75);opacity:.4}
-.scene.on{filter:none;opacity:1}
-.map>svg:not(.scene){z-index:1}
+/* paisajes del país: a todo color y con movimiento */
+.map{isolation:isolate;overflow:hidden;margin:8px -16px}
+.map .panel{position:absolute;left:0;right:0;height:520px;z-index:0;content-visibility:auto;contain-intrinsic-size:520px}
+.map .panel svg{position:static;width:100%;height:100%;display:block}
+.map>svg{z-index:1;filter:drop-shadow(0 3px 2px #0006)}
+.map .road{stroke:#fff;opacity:.95}
+.map .walked{stroke:#ffc800}
 .stop{z-index:2}
-.deco{font-style:normal;font-size:3rem;opacity:.75;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 6px 8px #0006)}
+.stop span{background:#fff;border-color:#4b2fd6;box-shadow:0 6px 0 #2a1780,0 10px 20px #0006}
+.stop.done span{background:#2faa5e}
+.stop.here span{border-color:#ffc800}
+.stop.city span{background:linear-gradient(150deg,var(--main),var(--main2));border-color:#fff}
+.stop b{background:#1d1b33e6;color:#fff;box-shadow:0 3px 8px #0005}
+.cloud{animation:drift-x 30s linear infinite}
+.balloon,.bobbing{animation:hover 3.4s ease-in-out infinite alternate}
+.ride{animation:drive 11s linear infinite}
+.flagp{transform-box:fill-box;transform-origin:top;animation:flutter 1.4s ease-in-out infinite alternate}
+.sway{transform-box:fill-box;transform-origin:bottom;animation:sway 2.6s ease-in-out infinite alternate}
+.orb{transform-box:fill-box;transform-origin:center;animation:glow 3s ease-in-out infinite alternate}
+.star{animation:blink 1.6s ease-in-out infinite alternate}
 .spin{animation:wheel 9s linear infinite}
 @keyframes wheel{to{transform:rotate(360deg)}}
-.goalcard{background:var(--card);border-radius:22px;padding:10px 14px 14px;margin-bottom:12px;text-align:center}
-.goalcard svg.scene{width:100%;height:90px;opacity:.55}
-.goalcard svg.scene.on{opacity:1}
-.goalcard b,.goalcard small{display:block;margin-top:4px}
-.scene{filter:grayscale(.55) brightness(.9);opacity:.65}.scene.on{filter:drop-shadow(0 0 10px #ffd23f88);opacity:1}.goalcard svg.scene{opacity:.9;filter:grayscale(.35)}.goalcard svg.scene.on{filter:none}
+@keyframes drift-x{from{transform:translateX(-90px)}to{transform:translateX(300px)}}
+@keyframes hover{from{translate:0 -9px}to{translate:0 11px}}
+@keyframes drive{from{transform:translateX(-50px)}to{transform:translateX(410px)}}
+@keyframes flutter{to{transform:skewX(9deg) scaleY(.88)}}
+@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes glow{to{transform:scale(1.1)}}
+@keyframes blink{from{opacity:.25}}
+.goalcard{background:linear-gradient(180deg,#35a7ff,#aee4ff);color:#10203a;border-radius:22px;padding:10px 14px 14px;margin-bottom:8px;text-align:center}
+.goalcard svg.scene{width:100%;height:96px}
+.goalcard b,.goalcard small{display:block;margin-top:4px;color:#10203a}

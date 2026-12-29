@@ -67,20 +67,58 @@ function goalCard() {
     <progress max="${need}" value="${have}"></progress></div>`;
 }
 
+// ---------- paisajes a todo color, en movimiento ----------
+// Cada idioma: vehículo que cruza y colores de la bandera para banderines y globos.
+const LOOK = {
+  de:{ride:'🚆', flag:['#222','#dd2b2b','#ffce00']}, en:{ride:'🚌', flag:['#1b3f94','#fff','#d3172e']},
+  fr:{ride:'🚲', flag:['#1f4fc4','#fff','#ef3340']}, it:{ride:'🛵', flag:['#0b9a4b','#fff','#d52b3a']},
+  pt:{ride:'🚋', flag:['#0c7a43','#e0242f','#ffd21f']}, nl:{ride:'🚲', flag:['#c1272d','#fff','#21468b']},
+  sv:{ride:'🛷', flag:['#0a68a8','#fecc02','#0a68a8']}, no:{ride:'🚢', flag:['#ba0c2f','#fff','#00205b']},
+  da:{ride:'⛵', flag:['#c8102e','#fff','#c8102e']},
+};
+// Tres momentos del día que se van turnando al bajar por el camino.
+const MOMENTS = [
+  {sky:['#35a7ff','#aee4ff'], far:'#8fd0a8', mid:'#56b870', front:'#2f9d57', orb:'#ffe14d', night:false},
+  {sky:['#ff6a88','#ffc371'], far:'#c987b8', mid:'#8e6bb0', front:'#4f8a5b', orb:'#fff0a8', night:false},
+  {sky:['#191654','#5b3fb0'], far:'#3b4a8c', mid:'#2c6e6a', front:'#1f5b46', orb:'#f4f1de', night:true},
+];
+const PANEL = 520;
+
+function panel(lang, i) {
+  const m = MOMENTS[i % 3], look = LOOK[lang], icons = SCENES[lang].icons, id = 'sky' + i;
+  const cloud = (x, y, s, dur) => `<g class="cloud" style="animation-duration:${dur}s;animation-delay:${-x / 8}s"><g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity="${m.night ? .35 : .95}"><circle cx="0" cy="0" r="18"/><circle cx="22" cy="-8" r="24"/><circle cx="48" cy="0" r="18"/><rect x="0" y="0" width="48" height="18"/></g></g>`;
+  const balloon = (x, y, c, d) => `<g class="balloon" style="animation-delay:${d}s"><ellipse cx="${x}" cy="${y}" rx="17" ry="21" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M${x - 8} ${y + 18}L${x - 4} ${y + 31}M${x + 8} ${y + 18}L${x + 4} ${y + 31}" stroke="#5a3a22" stroke-width="1.5"/><rect x="${x - 6}" y="${y + 30}" width="12" height="9" rx="2" fill="#8a5a2b"/></g>`;
+  const bunting = times(12, k => `<polygon class="flagp" style="animation-delay:${-k * .12}s" points="${k * 30 + 2},${8 + Math.sin(k / 11 * Math.PI) * 14} ${k * 30 + 28},${8 + Math.sin((k + 1) / 11 * Math.PI) * 14} ${k * 30 + 15},${34 + Math.sin((k + .5) / 11 * Math.PI) * 14}" fill="${look.flag[k % 3]}"/>`);
+  const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="0" width="6" height="16" fill="#7a4a24"/><g class="sway"><circle cx="0" cy="-8" r="15" fill="#2fae57"/><circle cx="-8" cy="0" r="10" fill="#27984b"/><circle cx="9" cy="1" r="10" fill="#3cc466"/></g></g>`;
+  return `<div class="panel" style="top:${i * PANEL}px"><svg viewBox="0 0 360 ${PANEL}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m.sky[0]}"/><stop offset=".75" stop-color="${m.sky[1]}"/></linearGradient></defs>
+    <rect width="360" height="${PANEL}" fill="url(#${id})"/>
+    ${m.night ? times(26, k => `<circle class="star" style="animation-delay:${-k * .23}s" cx="${(k * 137) % 355}" cy="${40 + (k * 71) % 210}" r="${1 + k % 3 * .7}" fill="#fff"/>`) : ''}
+    <g class="orb"><circle cx="${i % 2 ? 62 : 298}" cy="92" r="34" fill="${m.orb}"/><circle cx="${i % 2 ? 62 : 298}" cy="92" r="46" fill="${m.orb}" opacity=".25"/></g>
+    ${cloud(20, 70, .9, 26)}${cloud(190, 150, .65, 34)}${cloud(100, 230, .5, 30)}
+    ${balloon(i % 2 ? 300 : 52, 165, look.flag[i % 3 === 1 ? 1 : 0], -i)}${balloon(i % 2 ? 250 : 112, 220, look.flag[2], -i - 1.5)}
+    <path d="M0 330Q70 250 150 312T360 280V520H0z" fill="${m.far}"/>
+    <path d="M0 380Q100 320 200 370T360 350V520H0z" fill="${m.mid}"/>
+    <g transform="translate(6 ${i % 2 ? 290 : 276}) scale(1.16)">${SCENES[lang].art}</g>
+    <path d="M0 418Q90 388 180 408T360 400V520H0z" fill="${m.front}"/>
+    <path d="M0 446Q120 424 220 448T360 440V478Q240 492 130 472T0 482z" fill="${m.night ? '#2b2f55' : '#6b6f7a'}"/>
+    <path d="M0 464Q120 444 220 466T360 459" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="14 12"/>
+    <text class="ride" style="animation-delay:${-i * 2.3}s" x="0" y="468" font-size="34">${look.ride}</text>
+    ${tree(26, 412, 1.1)}${tree(336, 420, 1)}${tree(300, 494, 1.25)}${tree(60, 496, 1.35)}
+    ${times(14, k => `<circle cx="${(k * 89) % 350 + 6}" cy="${492 + (k * 23) % 24}" r="3.5" fill="${['#ff5d8f','#ffd23f','#fff','#ff8c42'][k % 4]}"/>`)}
+    ${bunting}
+    <text class="bobbing" x="${i % 2 ? 24 : 300}" y="262" font-size="42">${icons[i % icons.length]}</text>
+    <text class="bobbing" style="animation-delay:-1.4s" x="${i % 2 ? 296 : 30}" y="340" font-size="36">${icons[(i + 3) % icons.length]}</text>
+  </svg></div>`;
+}
+
 const tabWithMap = learnTab;
 learnTab = () => {
   tabWithMap();
-  const map = $.querySelector('.map'), theme_ = SCENES[S.lang];
+  const map = $.querySelector('.map');
   if (!map) return;
-  map.style.setProperty('--c1', theme_.sky[0]); map.style.setProperty('--c2', theme_.sky[1]); map.style.setProperty('--c3', theme_.sky[2]);
-  const stops = [...map.querySelectorAll('.stop')];
-  let deco = '', city = 0;
-  stops.forEach((stop, i) => {
-    const y = parseFloat(stop.style.top), x = parseFloat(stop.style.left);
-    if (stop.classList.contains('city')) deco += `<div class="land" style="top:${y + 58}px">${scene(S.lang, passed(city++))}</div>`;
-    else if (i % 2 === 0) deco += `<i class="deco" style="top:${y - 10}px;${x > 50 ? 'left:8%' : 'right:8%'};animation-delay:${-i * .4}s">${theme_.icons[(i / 2) % theme_.icons.length]}</i>`;
-  });
-  map.insertAdjacentHTML('afterbegin', deco);
+  const panels = Math.ceil(parseFloat(map.style.height) / PANEL);
+  map.insertAdjacentHTML('afterbegin', times(panels, i => panel(S.lang, i)));
   map.previousElementSibling.insertAdjacentHTML('afterend', goalCard());
 };
 if (el('flag')) home();
