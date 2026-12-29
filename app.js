@@ -85,6 +85,25 @@ function bar(title) {
 }
 const wireBack = () => el('back').onclick = back;
 
+// Botón «Instalar app»: Android ofrece un diálogo propio; en iPhone solo se puede a mano.
+let installEvent = null;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
+addEventListener('appinstalled', () => { installEvent = null; el('install')?.remove(); el('how')?.remove(); });
+const installButton = () => installed() ? '' : '<button type="button" class="wide" id="install">📲 Instalar app</button><p id="how" class="tip" hidden></p>';
+function wireInstall() {
+  const b = el('install');
+  if (!b) return;
+  b.onclick = async () => {
+    if (installEvent) { const e = installEvent; installEvent = null; e.prompt(); return; }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    el('how').textContent = ios
+      ? 'En iPhone: abre esta página en Safari, pulsa Compartir (el cuadrado con la flecha) y luego «Añadir a pantalla de inicio».'
+      : 'En Android: abre esta página en Chrome (no dentro de WhatsApp u otra app), pulsa el menú ⋮ y luego «Instalar aplicación» o «Añadir a pantalla de inicio».';
+    el('how').hidden = false;
+  };
+}
+
 function home() {
   if (!S.name) return profile(true);
   current = null; theme();
@@ -100,12 +119,13 @@ function home() {
     <div class="today"><div class="ring" style="--p:${pct}"><b>${today >= S.goal ? '✅' : Math.round(pct) + '%'}</b></div>
     <div><b>Meta de hoy</b><small>${Math.min(today, S.goal)} de ${S.goal} puntos</small><small>Nivel ${level + 1} · ${RANKS[Math.min(level, RANKS.length - 1)]}</small></div></div>
   </header>
+  ${installButton()}
   <div class="langs">${Object.entries(LANGS).map(([k,l]) => `<button data-l="${k}" class="${k===S.lang?'sel':''}">${l.flag} ${l.name}</button>`).join('')}</div>
   <div class="stats"><div><b>🔥 ${streak}</b>días seguidos</div><div><b>⭐ ${S.xp}</b>puntos</div><div><b>📚 ${learned(ALL)}</b>palabras</div></div>
   <button class="wide" id="review" ${due?'':'disabled'}>🔁 ${due?`Repasar ${due} palabras`:'Nada que repasar hoy'}</button>
   <h3>Tu camino</h3>
-  <div class="grid">${UNITS.map((u, i) => { const n = learned(u.words); return `<button class="card" style="--h:${i * 31}"><span class="ic">${n === u.words.length ? '👑' : u.icon}</span><b>${u.name}</b><small>${n}/${u.words.length}</small><progress max="${u.words.length}" value="${n}"></progress></button>`; }).join('')}</div>
-  <p class="note">Instalar: en Android, menú ⋮ → «Instalar aplicación». En iPhone, botón Compartir → «Añadir a pantalla de inicio».</p>`);
+  <div class="grid">${UNITS.map((u, i) => { const n = learned(u.words); return `<button class="card" style="--h:${i * 31}"><span class="ic">${n === u.words.length ? '👑' : u.icon}</span><b>${u.name}</b><small>${n}/${u.words.length}</small><progress max="${u.words.length}" value="${n}"></progress></button>`; }).join('')}</div>`);
+  wireInstall();
   el('name').textContent = S.name;
   el('cfg').onclick = () => { push('profile'); profile(); };
   on('.langs button', b => { S.lang = b.dataset.l; save(); home(); });
@@ -123,7 +143,8 @@ function profile(first = false) {
   <h3>Tu color</h3><div class="choices" data-k="color">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-v="${k}" aria-label="${k}" style="background:linear-gradient(135deg,${c[0]},${c[1]})"></button>`).join('')}</div>
   <h3>Meta diaria</h3><div class="choices" data-k="goal">${[[30,'Tranquila'],[50,'Normal'],[100,'Intensa']].map(([v, n]) => `<button type="button" data-v="${v}">${n}<small>${v} pts</small></button>`).join('')}</div>
   <h3>Sonidos</h3><div class="choices" data-k="sound"><button type="button" data-v="true">🔔 Sí</button><button type="button" data-v="false">🔕 No</button></div>
-  <button class="wide">${first ? 'Empezar mi viaje' : 'Guardar'}</button></form>`);
+  <button class="wide">${first ? 'Empezar mi viaje' : 'Guardar'}</button></form>${installButton()}`);
+  wireInstall();
   if (!first) wireBack();
   el('in').value = S.name;
   const paint = () => $.querySelectorAll('.choices button').forEach(b => b.classList.toggle('sel', String(pick[b.parentNode.dataset.k]) === b.dataset.v));
