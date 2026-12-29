@@ -1,4 +1,4 @@
-const CACHE = 'sprachreise-v11';
+const CACHE = 'sprachreise-v12';
 const FILES = ['./', 'index.html', 'style.css', 'data.js', 'langs.js', 'advanced.js', 'play.js', 'cloud.js', 'privacidad.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));

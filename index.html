@@ -13,7 +13,14 @@
 </head>
 <body>
 <div id="intro" onclick="this.remove()" aria-hidden="true">
-  <div class="orbit"><span>✈️</span><b>🌍</b></div>
+  <div class="orbit">
+    <svg class="flight" viewBox="0 0 220 220">
+      <defs><linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="28" y1="158" x2="92" y2="17"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient></defs>
+      <path d="M27.7 157.5A95 95 0 0 1 91.9 16.7" fill="none" stroke="url(#trail)" stroke-width="4" stroke-linecap="round"/>
+      <path transform="translate(113 15) scale(1.25)" fill="#fff" d="M18 0C18-2 15-3 12-3H4L-5-17H-9L-5-3H-12L-16-8H-19L-17 0L-19 8H-16L-12 3H-5L-9 17H-5L4 3H12C15 3 18 2 18 0Z"/>
+    </svg>
+    <b>🌍</b>
+  </div>
   <h1><i style="--i:0">S</i><i style="--i:1">p</i><i style="--i:2">r</i><i style="--i:3">a</i><i style="--i:4">c</i><i style="--i:5">h</i><i style="--i:6">R</i><i style="--i:7">e</i><i style="--i:8">i</i><i style="--i:9">s</i><i style="--i:10">e</i></h1>
   <p>Aprende jugando</p>
   <small>Toca para saltar</small>
