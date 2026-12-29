@@ -238,6 +238,8 @@ function truth(u) {
   spawn(); later(tick, 1000);
 }
 
+setTimeout(() => document.getElementById('intro')?.remove(), 2900);
+
 GAMES.splice(3, 0,
   ['🧠','Memoria', u => memory(u)],
   ['🌧️','Lluvia', u => rain(u)],
