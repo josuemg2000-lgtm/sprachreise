@@ -85,7 +85,6 @@ const on = (sel, fn) => $.querySelectorAll(sel).forEach((b, i) => b.onclick = ()
 
 history.replaceState({v:'home'}, '');
 const push = v => history.pushState({v}, '');
-window.onpopstate = e => { theme(); if (e.state?.v === 'unit' && current) unit(current); else home(); };
 const back = () => history.back();
 
 function bar(title) {
@@ -110,38 +109,6 @@ function wireInstall() {
       : 'En Android: abre esta página en Chrome (no dentro de WhatsApp u otra app), pulsa el menú ⋮ y luego «Instalar aplicación» o «Añadir a pantalla de inicio».';
     el('how').hidden = false;
   };
-}
-
-function home() {
-  if (!S.name) return profile(true);
-  current = null; theme();
-  const today = S.last === day() ? S.today : 0;
-  const streak = S.last === day() || S.last === day(-1) ? S.streak : 0;
-  const due = dueWords().length;
-  const level = Math.floor(S.xp / 200), pct = Math.min(100, today / S.goal * 100);
-  const hour = new Date().getHours();
-  const hello = LANGS[S.lang].hello[hour < 12 ? 0 : hour < 19 ? 1 : 2];
-  show(`
-  <header class="hero">
-    <div class="who"><span class="avatar">${S.avatar}</span><div><small>${hello},</small><h1 id="name"></h1></div><button id="cfg" aria-label="Ajustes">⚙️</button></div>
-    <div class="today"><div class="ring" style="--p:${pct}"><b>${today >= S.goal ? '✅' : Math.round(pct) + '%'}</b></div>
-    <div><b>Meta de hoy</b><small>${Math.min(today, S.goal)} de ${S.goal} puntos</small><small>Nivel ${level + 1} · ${RANKS[Math.min(level, RANKS.length - 1)]}</small></div></div>
-  </header>
-  ${installButton()}
-  <div class="langs">${Object.entries(LANGS).map(([k,l]) => `<button data-l="${k}" class="${k===S.lang?'sel':''}">${l.flag} ${l.name}</button>`).join('')}</div>
-  <div class="stats"><div><b>🔥 ${streak}</b>días seguidos</div><div><b>⭐ ${S.xp}</b>puntos</div><div><b>📚 ${learned(ALL)}</b>palabras</div></div>
-  <button class="wide" id="review" ${due?'':'disabled'}>🔁 ${due?`Repasar ${due} palabras`:'Nada que repasar hoy'}</button>
-  <h3>Conversaciones</h3>
-  <div class="grid">${TALKS.map(c => `<button class="card talk"><span class="ic">${c.icon}</span><b>${c.name}</b></button>`).join('')}</div>
-  <h3>Tu camino</h3>
-  <div class="grid">${UNITS.map((u, i) => { const n = learned(u.words); return `<button class="card" style="--h:${i * 31}"><span class="ic">${n === u.words.length ? '👑' : u.icon}</span><b>${u.name}</b><small>${n}/${u.words.length}</small><progress max="${u.words.length}" value="${n}"></progress></button>`; }).join('')}</div>`);
-  wireInstall();
-  el('name').textContent = S.name;
-  el('cfg').onclick = () => { push('profile'); profile(); };
-  on('.langs button', b => { S.lang = b.dataset.l; save(); home(); });
-  on('.card:not(.talk)', (_, i) => { push('unit'); unit(UNITS[i]); });
-  on('.talk', (_, i) => { push('game'); talk(TALKS[i]); });
-  el('review').onclick = () => { push('game'); quiz(shuffle(dueWords()).slice(0, 15), 'Repaso'); };
 }
 
 function profile(first = false) {
@@ -264,8 +231,10 @@ function unit(u) {
 }
 
 function done(title, score, total, again) {
+  played();
   if (score >= total / 2) { confetti(); beep(523, 659, 784, 1047); }
-  show(`${bar(title)}<div class="done"><div class="big">${score === total ? '🏆' : score >= total/2 ? '🎉' : '💪'}</div>
+  const stars = score === total ? 3 : score >= total * .7 ? 2 : score >= total * .4 ? 1 : 0;
+  show(`${bar(title)}<div class="done"><div class="big">${score === total ? '🏆' : score >= total/2 ? '🎉' : '💪'}</div><div class="stars">${'⭐'.repeat(stars)}<span>${'⭐'.repeat(3 - stars)}</span></div>
   <h2>${score} de ${total}</h2><p>${score === total ? '¡Perfecto!' : '¡Sigue así!'}</p>
   <button class="wide" id="again">Otra vez</button><button class="wide alt" id="out">Volver</button></div>`);
   wireBack(); el('again').onclick = again; el('out').onclick = back;
@@ -289,7 +258,7 @@ function quiz(words, title, listen = false) {
       const ok = opts[k] === w;
       b.classList.add(ok ? 'ok' : 'bad');
       $.querySelectorAll('.opts button')[opts.indexOf(w)].classList.add('ok');
-      mark(w, ok); if (ok) { score++; addXP(5); }
+      mark(w, ok); hit(ok); if (ok) { score++; addXP(5); }
       el('fb').textContent = `${t(w)} = ${w.es}`;
       if (!listen) speak(t(w));
       i++; later(next, ok ? 900 : 2200);
@@ -331,7 +300,7 @@ function pairs(u) {
     const a = first; first = null; a.b.classList.remove('sel');
     if (a.x.w === x.w) {
       [a.b, b].forEach(e => { e.disabled = true; e.classList.add('ok'); });
-      mark(x.w, true); addXP(4);
+      mark(x.w, true); hit(true); addXP(4);
       if (++found === set.length) later(() => done('Parejas', Math.max(0, set.length - errors), set.length, () => pairs(u)), 700);
     } else {
       errors++; busy = true; [a.b, b].forEach(e => e.classList.add('bad'));
@@ -361,7 +330,7 @@ function write(u) {
       e.preventDefault();
       if (answered || !el('in').value.trim()) return; answered = true;
       const ok = norm(el('in').value) === norm(t(w));
-      mark(w, ok); if (ok) { score++; addXP(8); }
+      mark(w, ok); hit(ok); if (ok) { score++; addXP(8); }
       el('in').className = ok ? 'ok' : 'bad';
       el('fb').textContent = ok ? '¡Correcto!' : 'Era: ' + t(w);
       speak(t(w)); i++; later(next, ok ? 1000 : 2500);
@@ -428,6 +397,7 @@ function timed(u) {
     if (left > 0) return later(tick, 1000);
     const record = score > (S.best[bestKey] || 0);
     if (record) { S.best[bestKey] = score; save(); confetti(); }
+    played();
     show(`${bar('Contrarreloj')}<div class="done"><div class="big">${record ? '🏆' : '⏱️'}</div><h2>${score} aciertos</h2>
     <p>${record ? '¡Nuevo récord!' : 'Récord: ' + S.best[bestKey]}</p><button class="wide" id="again">Otra vez</button></div>`);
     wireBack(); el('again').onclick = () => timed(u);
@@ -456,5 +426,4 @@ function articles() {
   next();
 }
 
-home();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
