@@ -320,3 +320,17 @@ body.angry{--main:#d93025;--main2:#ff7a18}
 .goalcard{background:linear-gradient(180deg,#35a7ff,#aee4ff);color:#10203a;border-radius:22px;padding:10px 14px 14px;margin-bottom:8px;text-align:center}
 .goalcard svg.scene{width:100%;height:96px}
 .goalcard b,.goalcard small{display:block;margin-top:4px;color:#10203a}
+
+.win{fill:#31456e;opacity:.75}
+.night .win{fill:#ffd76a;opacity:1}
+.panel::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 50px #0a062055}
+.rays{animation:wheel 60s linear infinite}
+.bird{animation:fly-by 14s linear infinite}
+.wing{transform-box:fill-box;transform-origin:center;animation:flap .45s ease-in-out infinite alternate}
+.boom{animation:boom 2.6s ease-out infinite}
+.glint{animation:blink 1.3s ease-in-out infinite alternate}
+.fly{animation:hover 2.2s ease-in-out infinite alternate,blink 1s ease-in-out infinite alternate}
+.boat{transform-box:fill-box;transform-origin:center;animation:sway 2.8s ease-in-out infinite alternate}
+@keyframes fly-by{from{transform:translate(-90px,12px)}to{transform:translate(360px,-28px)}}
+@keyframes flap{to{transform:scaleY(.3)}}
+@keyframes boom{0%{transform:scale(0);opacity:0}15%{opacity:1}60%{transform:scale(1.25);opacity:.9}100%{transform:scale(1.5);opacity:0}}

@@ -1,7 +1,14 @@
 // El mapa se viste del país que estudias. Los paisajes se encienden al superar cada ciudad.
-const R = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
-const P = (points, c) => `<polygon points="${points}" fill="${c}"/>`;
-const C = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+// Cada pieza lleva encima una capa de luz (sol a la izquierda, sombra a la derecha): da volumen.
+const R = (x, y, w, h, c, r = 0) => { const box = f => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`; return box(c) + box('url(#lit)'); };
+const P = (points, c) => `<polygon points="${points}" fill="${c}"/><polygon points="${points}" fill="url(#lit)"/>`;
+const C = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#ball)"/>`;
+// Ventanas: se encienden de noche.
+const W = (x, y, cols, rows, dx = 9, dy = 11) => times(cols * rows, i => `<rect class="win" x="${x + i % cols * dx}" y="${y + Math.floor(i / cols) * dy}" width="4" height="6" rx="1"/>`);
+document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="lit" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#120826" stop-opacity=".38"/></linearGradient>
+  <radialGradient id="ball" cx=".32" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#120826" stop-opacity=".4"/></radialGradient>
+</defs></svg>`);
 const times = (n, fn) => Array.from({length: n}, (_, i) => fn(i)).join('');
 const house = (x, w, h, wall, roof) => R(x, 100 - h, w, h, wall) + P(`${x - 3},${100 - h} ${x + w / 2},${86 - h} ${x + w + 3},${100 - h}`, roof) + R(x + w / 2 - 4, 108 - h, 8, 9, '#fff');
 const pine = x => P(`${x},100 ${x + 12},62 ${x + 24},100`, '#1f7a4d') + P(`${x + 3},80 ${x + 12},50 ${x + 21},80`, '#2a9660');
@@ -76,39 +83,93 @@ const LOOK = {
   sv:{ride:'🛷', flag:['#0a68a8','#fecc02','#0a68a8']}, no:{ride:'🚢', flag:['#ba0c2f','#fff','#00205b']},
   da:{ride:'⛵', flag:['#c8102e','#fff','#c8102e']},
 };
+// Segunda tanda de monumentos, para que el paisaje no se repita.
+const MORE = {
+  de: R(22,44,26,56,'#8a8178')+R(62,44,26,56,'#8a8178')+P('22,44 35,0 48,44','#5f5a57')+P('62,44 75,0 88,44','#5f5a57')+R(44,62,22,38,'#9a9087')+C(55,70,7,'#ffd36b')+W(27,54,2,3)+W(67,54,2,3)
+    + R(128,56,74,44,'#fbf1de')+P('122,56 165,24 208,56','#b23a2e')+R(128,74,74,4,'#6b3f22')+R(146,56,4,44,'#6b3f22')+R(180,56,4,44,'#6b3f22')+W(133,62,2,1,44)+W(154,82,3,1,9)
+    + R(224,50,24,50,'#b5563c')+R(262,50,24,50,'#b5563c')+P('222,50 236,18 250,50','#3f6f62')+P('260,50 274,18 288,50','#3f6f62')+R(246,66,18,34,'#c8684a')+W(229,58,2,3)+W(267,58,2,3),
+  en: R(26,30,20,70,'#d8c7a0')+R(104,30,20,70,'#d8c7a0')+P('24,30 36,8 48,30','#4b6f93')+P('102,30 114,8 126,30','#4b6f93')+R(46,46,58,7,'#3f7fc0')+R(8,78,134,7,'#3f7fc0')+W(31,40,2,4)+W(109,40,2,4)
+    + times(4,i=>R(158+i*24,62,11,38,'#a8a29a'))+R(156,54,38,9,'#bdb7ae')+R(204,54,38,9,'#bdb7ae')
+    + R(256,48,38,52,'#cbb08a')+times(4,i=>R(256+i*10.5,40,7,9,'#cbb08a'))+W(262,56,3,3,11,13),
+  fr: R(20,40,22,60,'#d9cdb4')+R(70,40,22,60,'#d9cdb4')+R(42,56,28,44,'#cbbd9f')+C(56,66,9,'#6a7fd0')+W(27,48,2,3)+W(77,48,2,3)
+    + P('112,100 150,52 188,100','#7d8a6a')+R(134,56,32,22,'#e8dcc0')+P('140,56 150,6 160,56','#c9bb98')+W(139,62,3,1)
+    + R(216,62,44,38,'#c8102e',3)+P('212,62 238,42 264,62','#8f0c20')+`<g class="spin" style="transform-origin:238px 52px">${R(235,22,6,60,'#ffe9e0')}${R(208,49,60,6,'#ffe9e0')}</g>`+W(224,72,4,2),
+  it: R(34,54,66,46,'#f0e0c8')+`<path d="M36 54a31 34 0 0 1 62 0z" fill="#c4532f"/><path d="M36 54a31 34 0 0 1 62 0z" fill="url(#lit)"/>`+R(63,10,8,12,'#f0e0c8')+R(104,24,18,76,'#f7ead2')+W(42,62,6,2,10,14)
+    + `<path d="M136 100V74q34-22 68 0v26h-18a16 16 0 0 0-32 0z" fill="#e8d5ae"/>` + `<path class="boat" d="M210 90q30 12 62-4l-8 12h-44z" fill="#1d1d2b"/>`+R(236,66,3,26,'#3a2a20')
+    + P('232,100 274,46 300,86 300,100','#6f5a78')+C(276,36,7,'#d8d2da')+C(286,26,9,'#d8d2da'),
+  pt: R(20,56,34,44,'#f2b33d')+R(54,44,30,56,'#d8432a')+R(84,62,28,38,'#8b6fc0')+P('18,56 37,38 56,56','#c98a1f')+R(58,32,22,12,'#d8432a')+W(26,64,3,3)+W(60,54,2,4)+W(90,70,2,2)
+    + P('148,100 154,34 174,34 180,100','#fbf7ee')+R(150,56,29,9,'#d8232a')+R(152,78,26,9,'#d8232a')+R(155,22,18,12,'#ffe27a')+P('153,22 164,10 175,22','#c8262c')
+    + `<path d="M196 100V58h104v42h-12a14 20 0 0 0-28 0h-10a14 20 0 0 0-28 0z" fill="#e2cfa6"/>`+R(196,52,104,8,'#c9b283'),
+  nl: R(16,28,18,72,'#c98d63')+R(92,28,18,72,'#c98d63')+P('14,28 25,10 36,28','#4a5d52')+P('90,28 101,10 112,28','#4a5d52')+P('34,70 92,56 92,62 34,76','#f2f2f2')+R(8,82,112,6,'#8a5a3a')+W(21,40,2,4)+W(97,40,2,4)
+    + times(20,i=>R(132+i*5.4,76+(i%3)*3,1.5,24,'#2f9e55')+C(133+i*5.4,74+(i%3)*3,4,['#ff4d6d','#ffd23f','#b05cff'][i%3]))
+    + windmill(252),
+  sv: R(30,30,28,70,'#a4452f')+P('28,30 44,8 60,30','#2f5d50')+C(44,6,5,'#ffd23f')+R(58,58,58,42,'#b9563b')+W(36,40,2,5)+W(66,66,5,3,10)
+    + times(6,i=>P(`${150+i*3},${88-i*12} ${170+i*3},${88-i*12} ${168+i*3},${76-i*12} ${150+i*3},${76-i*12}`, i%2?'#eef3f7':'#cfdbe6'))
+    + R(236,30,4,70,'#3f7d3a')+R(218,42,40,4,'#3f7d3a')+`<circle cx="224" cy="56" r="9" fill="none" stroke="#54a84a" stroke-width="4"/><circle cx="252" cy="56" r="9" fill="none" stroke="#54a84a" stroke-width="4"/>`+pine(268),
+  no: P('10,100 70,62 134,100','#f4f7fb')+P('34,100 70,74 110,100','#dfe7ef')+W(62,86,3,1)
+    + `<path class="boat" d="M140 80q8 20 46 20t50-22q-6 6-14 4-34 10-68 0-8 0-14-2z" fill="#7a4a22"/>`+R(186,30,4,56,'#5a3a22')+P('190,34 218,44 218,66 190,70','#f4e9d0')+R(196,38,6,30,'#c0392b')
+    + pine(248)+pine(272),
+  da: P('10,100 40,82 72,100','#7b8794')+C(42,62,8,'#3f8f7a')+P('32,82 40,66 52,78 62,84','#3f8f7a')
+    + R(104,58,80,42,'#c9b08c')+R(132,28,22,30,'#c9b08c')+P('130,28 143,4 156,28','#3f8f7a')+P('100,58 112,40 124,58','#3f8f7a')+P('164,58 176,40 188,58','#3f8f7a')+W(112,68,7,2,10,14)
+    + R(222,36,40,64,'#b5563c',10)+times(5,i=>R(226,46+i*11,32,3,'#7c3526'))+R(220,28,44,8,'#d9d2c5'),
+};
+
 // Tres momentos del día que se van turnando al bajar por el camino.
 const MOMENTS = [
-  {sky:['#35a7ff','#aee4ff'], far:'#8fd0a8', mid:'#56b870', front:'#2f9d57', orb:'#ffe14d', night:false},
-  {sky:['#ff6a88','#ffc371'], far:'#c987b8', mid:'#8e6bb0', front:'#4f8a5b', orb:'#fff0a8', night:false},
-  {sky:['#191654','#5b3fb0'], far:'#3b4a8c', mid:'#2c6e6a', front:'#1f5b46', orb:'#f4f1de', night:true},
+  {sky:['#1c6fd6','#7cc8ff','#ffe9c4'], hills:['#9fc3e8','#5ea9a0','#3b9560','#1f6b3c'], orb:'#fff3b0', water:'#2f86c9', night:false},
+  {sky:['#4b2a7b','#ff6a75','#ffd27a'], hills:['#c98bb5','#8a5590','#56406f','#2e2a4f'], orb:'#ffd98a', water:'#b4587f', night:false},
+  {sky:['#070b2a','#1d2670','#5a48a8'], hills:['#4a4f95','#2d3570','#1c2a55','#0f1a36'], orb:'#f4f1de', water:'#1b2c66', night:true},
 ];
 const PANEL = 520;
 
 function panel(lang, i) {
-  const m = MOMENTS[i % 3], look = LOOK[lang], icons = SCENES[lang].icons, id = 'sky' + i;
-  const cloud = (x, y, s, dur) => `<g class="cloud" style="animation-duration:${dur}s;animation-delay:${-x / 8}s"><g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity="${m.night ? .35 : .95}"><circle cx="0" cy="0" r="18"/><circle cx="22" cy="-8" r="24"/><circle cx="48" cy="0" r="18"/><rect x="0" y="0" width="48" height="18"/></g></g>`;
-  const balloon = (x, y, c, d) => `<g class="balloon" style="animation-delay:${d}s"><ellipse cx="${x}" cy="${y}" rx="17" ry="21" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M${x - 8} ${y + 18}L${x - 4} ${y + 31}M${x + 8} ${y + 18}L${x + 4} ${y + 31}" stroke="#5a3a22" stroke-width="1.5"/><rect x="${x - 6}" y="${y + 30}" width="12" height="9" rx="2" fill="#8a5a2b"/></g>`;
-  const bunting = times(12, k => `<polygon class="flagp" style="animation-delay:${-k * .12}s" points="${k * 30 + 2},${8 + Math.sin(k / 11 * Math.PI) * 14} ${k * 30 + 28},${8 + Math.sin((k + 1) / 11 * Math.PI) * 14} ${k * 30 + 15},${34 + Math.sin((k + .5) / 11 * Math.PI) * 14}" fill="${look.flag[k % 3]}"/>`);
-  const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="0" width="6" height="16" fill="#7a4a24"/><g class="sway"><circle cx="0" cy="-8" r="15" fill="#2fae57"/><circle cx="-8" cy="0" r="10" fill="#27984b"/><circle cx="9" cy="1" r="10" fill="#3cc466"/></g></g>`;
-  return `<div class="panel" style="top:${i * PANEL}px"><svg viewBox="0 0 360 ${PANEL}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m.sky[0]}"/><stop offset=".75" stop-color="${m.sky[1]}"/></linearGradient></defs>
-    <rect width="360" height="${PANEL}" fill="url(#${id})"/>
-    ${m.night ? times(26, k => `<circle class="star" style="animation-delay:${-k * .23}s" cx="${(k * 137) % 355}" cy="${40 + (k * 71) % 210}" r="${1 + k % 3 * .7}" fill="#fff"/>`) : ''}
-    <g class="orb"><circle cx="${i % 2 ? 62 : 298}" cy="92" r="34" fill="${m.orb}"/><circle cx="${i % 2 ? 62 : 298}" cy="92" r="46" fill="${m.orb}" opacity=".25"/></g>
-    ${cloud(20, 70, .9, 26)}${cloud(190, 150, .65, 34)}${cloud(100, 230, .5, 30)}
-    ${balloon(i % 2 ? 300 : 52, 165, look.flag[i % 3 === 1 ? 1 : 0], -i)}${balloon(i % 2 ? 250 : 112, 220, look.flag[2], -i - 1.5)}
-    <path d="M0 330Q70 250 150 312T360 280V520H0z" fill="${m.far}"/>
-    <path d="M0 380Q100 320 200 370T360 350V520H0z" fill="${m.mid}"/>
-    <g transform="translate(6 ${i % 2 ? 290 : 276}) scale(1.16)">${SCENES[lang].art}</g>
-    <path d="M0 418Q90 388 180 408T360 400V520H0z" fill="${m.front}"/>
-    <path d="M0 446Q120 424 220 448T360 440V478Q240 492 130 472T0 482z" fill="${m.night ? '#2b2f55' : '#6b6f7a'}"/>
-    <path d="M0 464Q120 444 220 466T360 459" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="14 12"/>
-    <text class="ride" style="animation-delay:${-i * 2.3}s" x="0" y="468" font-size="34">${look.ride}</text>
-    ${tree(26, 412, 1.1)}${tree(336, 420, 1)}${tree(300, 494, 1.25)}${tree(60, 496, 1.35)}
-    ${times(14, k => `<circle cx="${(k * 89) % 350 + 6}" cy="${492 + (k * 23) % 24}" r="3.5" fill="${['#ff5d8f','#ffd23f','#fff','#ff8c42'][k % 4]}"/>`)}
+  const m = MOMENTS[i % 3], look = LOOK[lang], icons = SCENES[lang].icons, id = 'p' + i;
+  const art = i % 2 ? MORE[lang] : SCENES[lang].art, sun = i % 2 ? 66 : 292;
+  const grad = (name, top, bottom) => `<linearGradient id="${id}${name}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`;
+  const cloud = (x, y, s, dur) => `<g class="cloud" style="animation-duration:${dur}s;animation-delay:${-x / 8}s"><g transform="translate(${x} ${y}) scale(${s})" opacity="${m.night ? .3 : .92}" fill="url(#${id}cl)"><ellipse cx="24" cy="8" rx="46" ry="14"/><circle cx="6" cy="0" r="17"/><circle cx="28" cy="-10" r="23"/><circle cx="50" cy="2" r="15"/></g></g>`;
+  const balloon = (x, y, c, d) => { const body = f => `<path d="M${x} ${y - 24}c15 0 21 11 19 22-2 10-11 16-14 22h-10c-3-6-12-12-14-22-2-11 4-22 19-22z" fill="${f}"/>`;
+    return `<g class="balloon" style="animation-delay:${d}s">${body(c)}${body('url(#ball)')}<path d="M${x} ${y - 24}q-11 20-4 44M${x} ${y - 24}q11 20 4 44" fill="none" stroke="#fff" stroke-opacity=".55"/><path d="M${x - 5} ${y + 20}l1 10M${x + 5} ${y + 20}l-1 10" stroke="#4a3020"/>${R(x - 6, y + 29, 12, 9, '#8a5a2b', 2)}</g>`; };
+  const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="6" cy="17" rx="20" ry="4" fill="#000" opacity=".3"/>${R(-3, 0, 6, 17, '#7a4a24')}<g class="sway">${C(0, -10, 15, '#2c9c4e')}${C(-10, 0, 11, '#1f7f3f')}${C(10, 0, 11, '#38b35c')}${C(2, -20, 9, '#4cc46a')}</g></g>`;
+  const bunting = times(12, k => P(`${k * 30 + 2},${6 + Math.sin(k / 11 * Math.PI) * 14} ${k * 30 + 28},${6 + Math.sin((k + 1) / 11 * Math.PI) * 14} ${k * 30 + 15},${30 + Math.sin((k + .5) / 11 * Math.PI) * 14}`, look.flag[k % 3]));
+  const bird = (x, y, d) => `<g class="bird" style="animation-delay:${d}s"><path class="wing" d="M${x} ${y}q6-7 11 0q5-7 11 0" fill="none" stroke="${m.night ? '#cdd3ff' : '#22304f'}" stroke-width="2" stroke-linecap="round"/></g>`;
+  const firework = (x, y, c, d) => `<g class="boom" style="animation-delay:${d}s;transform-origin:${x}px ${y}px" stroke="${c}" stroke-width="2.5" stroke-linecap="round">${times(10, k => `<path d="M${x + 7 * Math.cos(k * .628)} ${y + 7 * Math.sin(k * .628)}L${x + 24 * Math.cos(k * .628)} ${y + 24 * Math.sin(k * .628)}"/>`)}</g>`;
+  const monuments = `<g transform="translate(6 254) scale(1.16)">${art}</g>`;
+  return `<div class="panel ${m.night ? 'night' : ''}" style="top:${i * PANEL}px"><svg viewBox="0 0 360 ${PANEL}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m.sky[0]}"/><stop offset=".38" stop-color="${m.sky[1]}"/><stop offset=".66" stop-color="${m.sky[2]}"/></linearGradient>
+      ${grad('h0', m.hills[0], m.sky[2])}${grad('h1', m.hills[1], m.hills[2])}${grad('h2', m.hills[2], m.hills[3])}${grad('h3', m.hills[3], '#07140d')}${grad('cl', '#ffffff', m.night ? '#7d86c4' : '#c9d9f5')}
+      ${grad('wa', m.water, '#0d2550')}${grad('fog', 'rgba(255,255,255,0)', `rgba(255,255,255,${m.night ? .12 : .45})`)}
+      <radialGradient id="${id}g"><stop offset="0" stop-color="${m.orb}" stop-opacity=".95"/><stop offset=".3" stop-color="${m.orb}" stop-opacity=".45"/><stop offset="1" stop-color="${m.orb}" stop-opacity="0"/></radialGradient>
+      <clipPath id="${id}c"><path d="M0 390Q90 378 180 392T360 386V436H0z"/></clipPath>
+    </defs>
+    <rect width="360" height="${PANEL}" fill="url(#${id}s)"/>
+    ${m.night ? times(46, k => `<circle class="star" style="animation-delay:${-k * .23}s" cx="${(k * 137) % 355}" cy="${36 + (k * 71) % 250}" r="${.6 + k % 3 * .6}" fill="#fff"/>`) : ''}
+    <circle cx="${sun}" cy="98" r="130" fill="url(#${id}g)"/>
+    ${m.night ? '' : `<g class="rays" style="transform-origin:${sun}px 98px" fill="${m.orb}" opacity=".2">${times(9, k => `<path d="M${sun} 98L${sun + 230 * Math.cos(k * .698)} ${98 + 230 * Math.sin(k * .698)}L${sun + 230 * Math.cos(k * .698 + .17)} ${98 + 230 * Math.sin(k * .698 + .17)}z"/>`)}</g>`}
+    <circle cx="${sun}" cy="98" r="27" fill="${m.orb}"/>${m.night ? `<circle cx="${sun - 8}" cy="92" r="6" fill="#d8d4bf"/><circle cx="${sun + 9}" cy="106" r="4" fill="#d8d4bf"/>` : ''}
+    ${cloud(20, 74, .95, 28)}${cloud(190, 156, .62, 38)}${cloud(100, 222, .42, 34)}
+    ${bird(40, 130, -i)}${bird(68, 144, -i - .4)}${bird(52, 160, -i - .8)}
+    ${m.night ? firework(110, 120, look.flag[2], 0) + firework(236, 178, '#ff5d8f', -.9) + firework(176, 84, '#7fe0ff', -1.7) : balloon(i % 2 ? 302 : 56, 178, look.flag[1 + i % 2 * 1] === '#fff' ? look.flag[2] : look.flag[1], -i) + balloon(i % 2 ? 254 : 108, 232, look.flag[0], -i - 1.6)}
+    <path d="M0 322L46 268 88 306 140 244 196 312 244 262 300 308 332 280 360 300V520H0z" fill="url(#${id}h0)"/>
+    ${times(18, k => `<rect x="${k * 20 + 3}" y="${318 - (k * 7) % 22}" width="${9 + k % 3 * 3}" height="60" fill="${m.hills[1]}" opacity=".55"/>`)}
+    <rect y="270" width="360" height="90" fill="url(#${id}fog)"/>
+    <path d="M0 352Q70 312 150 348T360 332V520H0z" fill="url(#${id}h1)"/>
+    <ellipse cx="180" cy="372" rx="170" ry="9" fill="#000" opacity=".25"/>
+    ${monuments}
+    <path d="M0 374Q100 362 200 376T360 368V520H0z" fill="url(#${id}h2)"/>
+    <path d="M0 390Q90 378 180 392T360 386V436H0z" fill="url(#${id}wa)"/>
+    <g clip-path="url(#${id}c)" opacity=".28"><g transform="translate(0 758) scale(1 -1)">${monuments}</g></g>
+    <g stroke="#fff" stroke-linecap="round" stroke-width="2">${times(14, k => `<path class="glint" style="animation-delay:${-k * .31}s" d="M${(k * 79) % 340 + 6} ${398 + (k * 13) % 34}h${8 + k % 4 * 4}"/>`)}</g>
+    <path d="M0 436Q120 418 220 440T360 432V520H0z" fill="url(#${id}h3)"/>
+    <path d="M0 450Q120 430 220 452T360 444V478Q240 492 130 472T0 482z" fill="${m.night ? '#232745' : '#565b69'}"/>
+    <path d="M0 466Q120 446 220 468T360 461" fill="none" stroke="#ffe9a8" stroke-width="2.5" stroke-dasharray="14 12"/>
+    <g class="ride" style="animation-delay:${-i * 2.3}s"><ellipse cx="17" cy="473" rx="19" ry="4" fill="#000" opacity=".4"/><text x="0" y="470" font-size="34">${look.ride}</text></g>
+    ${tree(24, 410, 1.15)}${tree(338, 420, 1.05)}${tree(304, 494, 1.3)}${tree(56, 496, 1.4)}
+    ${times(46, k => `<path d="M${k * 8} 521q${k % 2 ? 2 : -2}-${9 + k % 5 * 3} ${k % 3 - 1}-${14 + k % 4 * 4}" stroke="${m.hills[2]}" stroke-width="2.2" fill="none"/>`)}
+    ${times(16, k => C((k * 89) % 350 + 6, 494 + (k * 23) % 22, 2.6 + k % 3 * .6, ['#ff5d8f','#ffd23f','#fff','#ff8c42'][k % 4]))}
+    ${m.night ? times(12, k => `<circle class="fly" style="animation-delay:${-k * .5}s" cx="${(k * 97) % 340 + 10}" cy="${400 + (k * 37) % 100}" r="2.2" fill="#eaff7a"/>`) : ''}
     ${bunting}
-    <text class="bobbing" x="${i % 2 ? 24 : 300}" y="262" font-size="42">${icons[i % icons.length]}</text>
-    <text class="bobbing" style="animation-delay:-1.4s" x="${i % 2 ? 296 : 30}" y="340" font-size="36">${icons[(i + 3) % icons.length]}</text>
+    <text class="bobbing" x="${i % 2 ? 20 : 312}" y="262" font-size="34">${icons[i % icons.length]}</text>
   </svg></div>`;
 }
 
