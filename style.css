@@ -140,3 +140,9 @@ nav .sel{background:linear-gradient(135deg,var(--main),var(--main2));color:#fff}
 .big-card{text-align:center;padding:30px 16px;border-radius:24px;background:var(--card)}
 .big-card b{display:block;font-size:1.7rem}
 .yn button{min-height:72px;font-size:1.2rem}
+
+/* barra inferior pegada al borde, sin hueco */
+#app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+nav{left:0;right:0;bottom:0;transform:none;width:100%;max-width:520px;margin:0 auto;gap:2px;padding:6px 8px max(6px,calc(env(safe-area-inset-bottom) - 14px));border-radius:20px 20px 0 0;background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:1px solid var(--line);box-shadow:0 -4px 16px #0003}
+nav button{min-height:0;padding:5px 0 4px;line-height:1.2;border-radius:14px}
+nav button span{font-size:1.3rem}
