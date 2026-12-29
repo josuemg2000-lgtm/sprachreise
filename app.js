@@ -116,7 +116,7 @@ function wireInstall() {
 function profile(first = false) {
   current = null; theme();
   const pick = {avatar: S.avatar, color: S.color, goal: S.goal, sound: S.sound};
-  show(`${first ? '<div class="done"><div class="big">✈️</div><h2>¡Bienvenido a SprachReise!</h2><p>Hazla tuya en un momento.</p></div>' : bar('Ajustes')}
+  show(`${first ? '<div class="done"><div class="big">✈️</div><h2>¡Bienvenido a SprachReise!</h2><p>Hazla tuya en un momento.</p></div>' : bar('Tu perfil')}
   <form id="f">
   <h3>¿Cómo te llamas?</h3><input id="in" maxlength="20" autocomplete="given-name" placeholder="Tu nombre">
   <h3>Elige tu compañero</h3><div class="choices" data-k="avatar">${AVATARS.map(x => `<button type="button" data-v="${x}">${x}</button>`).join('')}</div>

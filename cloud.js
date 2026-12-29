@@ -128,20 +128,13 @@ function accountBox() {
 }
 function account() {
   current = null;
-  show(`${bar('Cuenta')}<div id="account" class="tip"></div>`);
+  show(`${bar('Ajustes')}<div id="account" class="tip"></div>
+    <button class="wide alt" id="perso">🎨 Personalizar (nombre, color, meta, sonidos)</button>`);
   wireBack(); accountBox();
+  el('perso').onclick = () => { push('profile'); profile(); };
 }
-const baseProfile = profile;
-profile = first => {
-  baseProfile(first);
-  if (first) return;
-  const b = document.createElement('button');
-  b.className = 'gear'; b.textContent = '⚙️'; b.setAttribute('aria-label', 'Cuenta');
-  b.onclick = () => { push('account'); account(); };
-  $.querySelector('header').append(b);
-};
 const basePop = window.onpopstate;
-window.onpopstate = e => e.state?.v === 'profile' ? profile() : basePop(e);
+window.onpopstate = e => e.state?.v === 'profile' ? profile() : e.state?.v === 'account' ? account() : basePop(e);
 
 // --- pantalla de entrada: Google o invitado ---
 function gate() {
@@ -150,7 +143,7 @@ function gate() {
   g.innerHTML = `<div class="gate-box"><div class="big">🌍</div><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
     <button class="gbtn" id="ggoogle"><b>G</b> Entrar con Google</button>
     <button class="ghost" id="gguest">Entrar como invitado</button>
-    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 18</small></div>`;
+    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 19</small></div>`;
   document.body.append(g);
   el('ggoogle').onclick = login;
   el('gguest').onclick = () => {

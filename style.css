@@ -227,3 +227,6 @@ body.angry{--main:#d93025;--main2:#ff7a18}
 #account small{display:block;margin:6px 0;overflow-wrap:anywhere}
 #account a{color:var(--main)}
 #account .link.danger{box-shadow:none;margin-top:18px;color:var(--bad)}
+.top .gear{margin-left:0;border-radius:99px;min-height:44px;width:44px;flex:none}
+.top .flagbtn{min-width:0}
+.top{gap:6px}.top .pill,.top .flagbtn{white-space:nowrap;padding:9px 10px}

@@ -44,7 +44,7 @@ const MEDALS = () => [
 // ---------- portada ----------
 let tab = 'home';
 function nav() {
-  return `<nav>${[['home','🏠','Aprender'],['games','🎮','Juegos'],['awards','🏆','Logros'],['me','⚙️','Ajustes']]
+  return `<nav>${[['home','🏠','Aprender'],['games','🎮','Juegos'],['awards','🏆','Logros'],['me',S.avatar,'Perfil']]
     .map(([k,i,n]) => `<button data-t="${k}" class="${k === tab ? 'sel' : ''}"><span>${i}</span>${n}</button>`).join('')}</nav>`;
 }
 function wireNav() {
@@ -56,9 +56,12 @@ function wireNav() {
 const streakNow = () => S.last === day() || S.last === day(-1) ? S.streak : 0;
 function topBar() {
   return `<div class="top"><button class="flagbtn" id="flag">${LANGS[S.lang].flag} ${LANGS[S.lang].name} ▾</button>
-    <span class="pill">🔥 ${streakNow()}</span><span class="pill">⭐ ${S.xp}</span></div>`;
+    <span class="pill">🔥 ${streakNow()}</span><span class="pill">⭐ ${S.xp}</span><button class="gear" id="gear" aria-label="Ajustes">⚙️</button></div>`;
 }
-function wireTop() { el('flag').onclick = () => { push('lang'); languages(); }; }
+function wireTop() {
+  el('flag').onclick = () => { push('lang'); languages(); };
+  el('gear').onclick = () => { push('account'); account(); };
+}
 
 function languages() {
   current = null;
@@ -121,7 +124,7 @@ function awardsTab() {
   const m = MEDALS();
   show(`${topBar()}<h2>Tus logros 🏆</h2><p class="hint">${m.filter(x => x[3] >= x[4]).length} de ${m.length} conseguidos</p>
   <div class="grid">${m.map(([i, n, d, v, max]) => `<div class="medal ${v >= max ? 'won' : ''}"><span class="ic">${i}</span><b>${n}</b><small>${d}</small><progress max="${max}" value="${Math.min(v, max)}"></progress></div>`).join('')}</div>
-  <p class="note">© 2026 SprachReise. Todos los derechos reservados. Versión 18.</p>`);
+  <p class="note">© 2026 SprachReise. Todos los derechos reservados. Versión 19.</p>`);
   wireTop();
 }
 
