@@ -58,8 +58,8 @@ const unitDone = u => learned(u.words) >= 8;
 const passed = s => (S.calls?.[S.lang + ':' + s] || 0) >= 70;
 
 function journeyMap() {
-  const stops = ROUTES[S.lang].flatMap((city, s) => [...stageUnits(s).map(u => ({u, s})), {call: s, city: `${city} · ${LEVELS[STAGES[s][0]]}`, s}]);
-  const xs = [50, 76, 82, 60, 34, 18, 24], gap = 104, H = stops.length * gap + 30;
+  const stops = ROUTES[S.lang].flatMap((city, s) => [...stageUnits(s).map(u => ({u, s})), {call: s, city, s}]);
+  const xs = [50, 76, 82, 60, 34, 18, 24], gap = 130, H = stops.length * gap + 30;
   const pos = stops.map((_, i) => [xs[i % xs.length] * 3, 60 + i * gap]);
   const done = stops.map(x => x.u ? unitDone(x.u) : passed(x.call));
   const here = Math.max(0, done.indexOf(false));
@@ -73,7 +73,7 @@ function journeyMap() {
       const me = i === here ? `<i class="me">${S.avatar}</i>` : '';
       return x.u
         ? `<button class="stop ${state}" data-u="${UNITS.indexOf(x.u)}" style="${style}">${me}<span>${done[i] ? '✅' : x.u.icon}</span><b>${x.u.name}</b></button>`
-        : `<button class="stop city ${state}" data-c="${x.call}" style="${style}">${me}<span>${done[i] ? '🏆' : '📞'}</span><b>${x.city}</b></button>`;
+        : `<button class="stop city ${state}" data-c="${x.call}" style="${style}">${me}<span>${done[i] ? '🏆' : '📞'}<em>${LEVELS[STAGES[x.call][0]]}</em></span><b>${x.city}</b></button>`;
     }).join('')}
   </div>`;
 }
