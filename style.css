@@ -198,3 +198,24 @@ html{background:var(--bg)}
 #app{padding-top:calc(16px + env(safe-area-inset-top))}
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#2a1780;z-index:6}
 .toast{top:calc(14px + env(safe-area-inset-top))}
+
+/* Koffi */
+body.angry{--main:#d93025;--main2:#ff7a18}
+.buddy{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:12px;border-radius:24px}
+.buddy .koffi{width:88px;height:88px;flex:none}
+.buddy small{display:block}
+.buddy.angry,.buddy.furious{border-color:#e0322f;background:color-mix(in srgb,#e0322f 22%,var(--card))}
+.koffi{animation:breathe 2s ease-in-out infinite;transform-origin:50% 90%}
+.koffi.happy{animation:hop 1.2s ease-in-out infinite}
+.koffi.angry{animation:shake .5s ease-in-out infinite}
+.koffi.furious{animation:shake .22s linear infinite}
+.koffi .steam{animation:steam .7s ease-out infinite}
+.scold{position:fixed;inset:0;z-index:14;display:flex;padding:24px;text-align:center;background:radial-gradient(circle,#7a1210ee,#1a0303f7)}
+.scold>div{margin:auto;max-width:360px;width:100%;color:#fff}
+.scold h2{color:#fff}
+.scold .koffi{width:220px;height:220px}
+.scold .link{color:#fffb;box-shadow:none}
+@keyframes breathe{50%{transform:scale(1.04,.97)}}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1.05,.95)}50%{transform:translateY(-10px) scale(.97,1.03)}}
+@keyframes shake{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes steam{from{opacity:1;transform:translateY(8px)}to{opacity:0;transform:translateY(-10px)}}
