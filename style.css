@@ -193,3 +193,8 @@ nav button span{font-size:1.3rem}
 .modal>div{margin:auto;max-width:360px;background:var(--card);color:var(--ink);border-radius:24px;padding:22px}
 .modal .big{font-size:3.5rem}
 html{background:var(--bg)}
+
+/* a pantalla completa en iPhone: deja sitio a la hora y la batería */
+#app{padding-top:calc(16px + env(safe-area-inset-top))}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#2a1780;z-index:6}
+.toast{top:calc(14px + env(safe-area-inset-top))}
