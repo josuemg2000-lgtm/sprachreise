@@ -15,7 +15,8 @@ const RANKS = ['Turista','Viajero','Explorador','Residente','Vecino','Experto','
 
 let S = {lang:'de', xp:0, streak:0, last:'', today:0, boxes:{}, best:{}, name:'', avatar:'🦊', color:'violeta', goal:50, sound:true};
 try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+let onSave = () => {}; // la nube se engancha aquí (cloud.js)
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} onSave(); };
 
 const day = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toLocaleDateString('sv'); };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -62,6 +63,7 @@ function mark(w, ok) {
   const b = S.boxes[wkey(w)] || {n:0};
   b.n = ok ? Math.min(b.n + 1, 5) : 0;
   b.due = day([0,1,2,4,8,16][b.n]);
+  b.t = Date.now();
   S.boxes[wkey(w)] = b; save();
 }
 const dueWords = () => ALL.filter(w => S.boxes[wkey(w)] && S.boxes[wkey(w)].due <= day());

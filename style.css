@@ -163,3 +163,6 @@ nav button span{font-size:1.3rem}
 @keyframes jump{from{transform:translateY(40px) scale(.5);opacity:0}70%{transform:translateY(-8px)}}
 @keyframes bye{to{opacity:0;transform:scale(1.15);visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#intro{display:none}}
+#account{margin-top:20px}
+#account small{display:block;margin:4px 0;overflow-wrap:anywhere}
+#account a{color:var(--main)}
