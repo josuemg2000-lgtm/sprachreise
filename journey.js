@@ -31,7 +31,7 @@ unit = u => {
   if (!hints) return;
   $.querySelectorAll('.list li').forEach((li, i) => {
     const p = u.phrases[i], box = li.querySelector('div');
-    box.innerHTML = `<b>${t(p)}</b><small>Toca para ver una pista 💡</small>`;
+    box.innerHTML = `<b>${t(p)}</b><small>Toca aquí para una pista 💡 (o toca una palabra)</small>`;
     box.className = 'phrase';
     let step = 0;
     box.onclick = () => {
