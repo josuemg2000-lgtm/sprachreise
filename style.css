@@ -75,6 +75,9 @@ button:active:not(:disabled){transform:scale(.95)}
 .choices button.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .bubble{display:block;width:100%;text-align:left;margin-top:20px;border-radius:20px 20px 20px 4px;font-size:1.2rem}
 .bubble small{display:block;font-size:.9rem}
+.langs{display:grid;grid-template-columns:repeat(3,1fr)}
+.langs button{font-size:.9rem;padding:10px 4px}
+.keys button{padding:8px 0}
 .confetti{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;animation:fall 2s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

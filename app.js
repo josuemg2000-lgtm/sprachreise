@@ -1,6 +1,14 @@
 const $ = document.getElementById('app');
 const KEY = 'sprachreise-v1';
-const LANGS = {de:{name:'Alemán',flag:'🇩🇪',voice:'de-DE'}, en:{name:'Inglés',flag:'🇬🇧',voice:'en-GB'}};
+// order: orden de las columnas en las conversaciones.
+const LANGS = {
+  de:{name:'Alemán',flag:'🇩🇪',voice:'de-DE',hello:['Guten Morgen','Guten Tag','Guten Abend'],keys:'äöüß'},
+  en:{name:'Inglés',flag:'🇬🇧',voice:'en-GB',hello:['Good morning','Good afternoon','Good evening'],keys:''},
+  fr:{name:'Francés',flag:'🇫🇷',voice:'fr-FR',hello:['Bonjour','Bonjour','Bonsoir'],keys:'éèêàçù',tip:'Muchas letras finales no se pronuncian: escucha siempre cada palabra.'},
+  it:{name:'Italiano',flag:'🇮🇹',voice:'it-IT',hello:['Buongiorno','Buon pomeriggio','Buonasera'],keys:'àèéìòù',tip:'Las consonantes dobles se pronuncian más largas: "nonno" no suena como "nono".'},
+  pt:{name:'Portugués',flag:'🇵🇹',voice:'pt-PT',hello:['Bom dia','Boa tarde','Boa noite'],keys:'ãõçáéê',tip:'Es portugués de Portugal. En Brasil cambian algunas palabras: "trem" en vez de "comboio".'},
+  nl:{name:'Neerlandés',flag:'🇳🇱',voice:'nl-NL',hello:['Goedemorgen','Goedemiddag','Goedenavond'],keys:'',tip:'La "g" suena parecida a la "j" española.'},
+};
 const AVATARS = ['🦊','🐼','🦁','🐸','🐨','🦉','🐯','🐙','🦄','🐺'];
 const COLORS = {violeta:['#6d4aff','#c04bf2'], azul:['#1668e3','#12b5cb'], verde:['#0f8a5f','#6cbf2a'], naranja:['#e8590c','#f5a300'], rosa:['#d6336c','#ff7aa2']};
 const RANKS = ['Turista','Viajero','Explorador','Residente','Vecino','Experto','Maestro'];
@@ -112,7 +120,7 @@ function home() {
   const due = dueWords().length;
   const level = Math.floor(S.xp / 200), pct = Math.min(100, today / S.goal * 100);
   const hour = new Date().getHours();
-  const hello = S.lang === 'de' ? (hour < 12 ? 'Guten Morgen' : hour < 19 ? 'Guten Tag' : 'Guten Abend') : (hour < 12 ? 'Good morning' : hour < 19 ? 'Good afternoon' : 'Good evening');
+  const hello = LANGS[S.lang].hello[hour < 12 ? 0 : hour < 19 ? 1 : 2];
   show(`
   <header class="hero">
     <div class="who"><span class="avatar">${S.avatar}</span><div><small>${hello},</small><h1 id="name"></h1></div><button id="cfg" aria-label="Ajustes">⚙️</button></div>
@@ -167,7 +175,7 @@ function profile(first = false) {
 
 function talk(c) {
   let i = 0, score = 0;
-  const line = s => { const [es, de, en] = s.split('|'); return {es, de, en}; };
+  const line = s => { const [es, de, en, fr, it, pt, nl] = s.split('|'); return {es, de, en, fr, it, pt, nl}; };
   const next = () => {
     if (i === c.turns.length) return done(c.name, score, c.turns.length, () => talk(c));
     const [q, ...answers] = c.turns[i].map(line), right = answers[0], opts = shuffle(answers);
@@ -246,7 +254,7 @@ function unit(u) {
   current = u;
   const games = GAMES.filter(g => !g[3] || g[3] === S.lang);
   show(`${bar(u.icon + ' ' + u.name)}
-  <p class="tip">💡 ${u.tip[S.lang]}</p>
+  <p class="tip">💡 ${u.tip[S.lang] || LANGS[S.lang].tip}</p>
   <div class="grid">${games.map(g => `<button class="card game"><span class="ic">${g[0]}</span><b>${g[1]}</b></button>`).join('')}</div>
   <h3>Frases útiles</h3>
   <ul class="list">${u.phrases.map(p => `<li><div><b>${t(p)}</b><small>${p.es}</small></div><button class="say">🔊</button></li>`).join('')}</ul>`);
@@ -332,7 +340,8 @@ function pairs(u) {
   });
 }
 
-const norm = s => s.toLowerCase().replace(/ß/g, 'ss').replace(/[¿?¡!.,']/g, '').replace(/\s+/g, ' ').trim();
+// En francés, italiano y portugués no se penaliza olvidar un acento.
+const norm = s => (['fr','it','pt'].includes(S.lang) ? s.normalize('NFD').replace(/\p{M}/gu, '') : s).toLowerCase().replace(/ß/g, 'ss').replace(/[¿?¡!.,'’]/g, '').replace(/\s+/g, ' ').trim();
 
 function write(u) {
   const words = shuffle(u.words).slice(0, 8);
@@ -343,7 +352,7 @@ function write(u) {
     show(`${bar('Escribe')}<progress max="${words.length}" value="${i}"></progress>
     <div class="prompt"><small>En ${LANGS[S.lang].name.toLowerCase()}:</small><b>${w.es}</b></div>
     <form id="f"><input id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-    ${S.lang === 'de' ? `<div class="row keys">${['ä','ö','ü','ß'].map(c => `<button type="button">${c}</button>`).join('')}</div>` : ''}
+    ${LANGS[S.lang].keys ? `<div class="row keys">${[...LANGS[S.lang].keys].map(c => `<button type="button">${c}</button>`).join('')}</div>` : ''}
     <button class="wide">Comprobar</button></form><p id="fb" class="fb"></p>`);
     wireBack(); el('in').focus();
     on('.keys button', b => { el('in').value += b.textContent; el('in').focus(); });
