@@ -142,10 +142,10 @@ window.onpopstate = e => e.state?.v === 'profile' ? profile() : e.state?.v === '
 function gate() {
   if (session || S.guest || !googleOn || document.getElementById('gate')) return;
   const g = document.createElement('div'); g.id = 'gate';
-  g.innerHTML = `<div class="gate-box"><div class="big">🌍</div><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
+  g.innerHTML = `<div class="gate-box"><img class="logo" src="logo-512.png" alt=""><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
     <button class="gbtn" id="ggoogle"><b>G</b> Entrar con Google</button>
     <button class="ghost" id="gguest">Entrar como invitado</button>
-    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 24</small></div>`;
+    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 25</small></div>`;
   document.body.append(g);
   el('ggoogle').onclick = login;
   el('gguest').onclick = () => {

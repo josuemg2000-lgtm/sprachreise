@@ -124,7 +124,7 @@ function awardsTab() {
   const m = MEDALS();
   show(`${topBar()}<h2>Tus logros 🏆</h2><p class="hint">${m.filter(x => x[3] >= x[4]).length} de ${m.length} conseguidos</p>
   <div class="grid">${m.map(([i, n, d, v, max]) => `<div class="medal ${v >= max ? 'won' : ''}"><span class="ic">${i}</span><b>${n}</b><small>${d}</small><progress max="${max}" value="${Math.min(v, max)}"></progress></div>`).join('')}</div>
-  <p class="note">© 2026 SprachReise. Todos los derechos reservados. Versión 24.</p>`);
+  <p class="note">© 2026 SprachReise. Todos los derechos reservados. Versión 25.</p>`);
   wireTop();
 }
 
