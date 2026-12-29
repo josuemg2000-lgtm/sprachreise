@@ -5,7 +5,7 @@ const SB_KEY = 'sb_publishable_luYNCoFMHlZd705aiDtQ-w_JM5UO2Zq';
 const SESSION = 'sprachreise-session', VERIFIER = 'sprachreise-verifier';
 const appUrl = () => location.origin + location.pathname;
 
-let session = null, googleOn = false, syncStatus = '';
+let session = null, googleOn = true, syncStatus = '';
 try { session = JSON.parse(localStorage.getItem(SESSION)); } catch {}
 const keep = s => { session = s; s ? localStorage.setItem(SESSION, JSON.stringify(s)) : localStorage.removeItem(SESSION); };
 
@@ -122,18 +122,42 @@ function accountBox() {
   d.innerHTML = session
     ? `<b>Tu cuenta</b><small id="mail"></small><small>${syncStatus}</small><button type="button" class="wide alt" id="out">Cerrar sesión</button><button type="button" class="link" id="del">Borrar mi cuenta</button>`
     : `<b>Guarda tu progreso</b><small>Entra para no perderlo si cambias de móvil.</small><button type="button" class="wide" id="google">Entrar con Google</button><small>Al entrar aceptas la <a href="privacidad.html">política de privacidad</a>.</small>`;
-  $.append(d);
+  el('f').before(d); // arriba del todo, a la vista
   if (!session) return void (el('google').onclick = login);
   el('mail').textContent = session.email;
   el('out').onclick = logout; el('del').onclick = removeAccount;
 }
+// --- pantalla de entrada: Google o invitado ---
+function gate() {
+  if (session || S.guest || !googleOn || document.getElementById('gate')) return;
+  const g = document.createElement('div'); g.id = 'gate';
+  g.innerHTML = `<div class="gate-box"><div class="big">🌍</div><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
+    <button class="gbtn" id="ggoogle"><b>G</b> Entrar con Google</button>
+    <button class="ghost" id="gguest">Entrar como invitado</button>
+    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small></div>`;
+  document.body.append(g);
+  el('ggoogle').onclick = login;
+  el('gguest').onclick = () => {
+    const a = document.createElement('div'); a.className = 'modal';
+    a.innerHTML = `<div role="alertdialog" aria-label="Aviso"><div class="big">⚠️</div><h2>Tu progreso no se guardará</h2>
+      <p>Como invitado, tus puntos y palabras quedan solo en este móvil. Si borras la app o cambias de teléfono, se pierden.</p>
+      <button class="wide" id="mgoogle">Entrar con Google</button><button class="wide alt" id="mguest">Seguir como invitado</button></div>`;
+    g.append(a);
+    el('mgoogle').onclick = login;
+    el('mguest').onclick = () => { S.guest = true; save(); g.remove(); };
+  };
+}
+
 const baseProfile = profile;
 profile = first => { baseProfile(first); accountBox(); };
 
 (async () => {
+  if (!new URLSearchParams(location.search).has('code')) gate();
   await finishLogin();
+  gate();
   // El botón solo aparece cuando Google ya está activado en Supabase.
   try { googleOn = !!(await api('/auth/v1/settings')).external?.google; } catch {}
+  if (!googleOn) document.getElementById('gate')?.remove();
   accountBox();
   if (session && await sync() && !current && el('flag')) home();
 })();
