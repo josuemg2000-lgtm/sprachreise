@@ -14,16 +14,16 @@ const GOALS = {
   negociar: 'negociar y defender tus ideas', ciencia: 'hablar de ciencia y tecnología',
   matices: 'expresar ideas sutiles y abstractas', formal: 'escribir cartas y trámites en registro formal',
 };
-const STEP_NAMES = {pick: 'Elegir la palabra', back: 'Entender la palabra', hear: 'Reconocer de oído', type: 'Escribir la palabra',
+const STEP_NAMES = {pick: 'Elegir la palabra', back: 'Entender la palabra', hear: 'Reconocer de oído', copy: 'Copiar la palabra', spell: 'Escribir lo que oyes', type: 'Escribir de memoria',
   gap: 'Completar la frase', order: 'Ordenar la frase', phrase: 'Comprender frases habladas', dictation: 'Dictado', translate: 'Decirlo tú (escrito)'};
 // [tipo, cuántos ejercicios]
 const RECIPES = {
-  A1: [['pick', 5], ['back', 4], ['hear', 3]],
-  A2: [['hear', 3], ['type', 4], ['order', 2], ['gap', 2]],
-  B1: [['type', 3], ['gap', 3], ['order', 4], ['phrase', 3]],
-  B2: [['gap', 4], ['order', 3], ['phrase', 4], ['dictation', 2]],
-  C1: [['gap', 3], ['phrase', 3], ['dictation', 3], ['translate', 3]],
-  C2: [['phrase', 3], ['dictation', 4], ['translate', 4], ['gap', 2]],
+  A1: [['pick', 3], ['hear', 2], ['copy', 4], ['type', 3]],
+  A2: [['hear', 2], ['copy', 2], ['spell', 3], ['type', 3], ['order', 2], ['gap', 2]],
+  B1: [['spell', 3], ['type', 3], ['gap', 2], ['order', 3], ['phrase', 2], ['dictation', 2]],
+  B2: [['spell', 2], ['type', 2], ['gap', 3], ['order', 2], ['phrase', 3], ['dictation', 3]],
+  C1: [['type', 3], ['gap', 2], ['phrase', 2], ['dictation', 4], ['translate', 3]],
+  C2: [['type', 2], ['gap', 2], ['phrase', 2], ['dictation', 4], ['translate', 4]],
 };
 const levelOf = u => LEVELS[UNITS.indexOf(u)] || 'A1';
 const lessonKey = u => S.lang + ':' + u.id;
@@ -98,6 +98,8 @@ function lesson(u) {
     if (type === 'pick') { frame(`<div class="prompt"><b>${x.es}</b></div><div class="opts"></div>`); choices(u.words, x, t); }
     else if (type === 'back') { frame(`<div class="prompt"><b>${target}</b></div><div class="opts"></div>`); speak(target); choices(u.words, x, o => o.es); }
     else if (type === 'hear') { frame(`${listenButtons()}<div class="opts"></div>`); wireListen(); choices(u.words, x, o => o.es); }
+    else if (type === 'copy') { frame(`<div class="prompt"><b>${target}</b><small>${x.es}</small></div><p class="hint center">Cópiala letra a letra</p>${inputBox()}`); speak(target); written(v => clean(v) === clean(target), target); }
+    else if (type === 'spell') { frame(`${listenButtons()}<p class="hint center">Significa «${x.es}». Escríbela.</p>${inputBox()}`); wireListen(); written(v => stripArticle(v) === stripArticle(target), target); }
     else if (type === 'type') { frame(`<div class="prompt"><b>${x.es}</b></div>${inputBox()}`); written(v => stripArticle(v) === stripArticle(target), target); }
     else if (type === 'phrase') { frame(`${listenButtons()}<div class="opts"></div>`); wireListen(); choices(UNITS.flatMap(n => n.phrases).filter(p => u.phrases.includes(p)), x, o => o.es); }
     else if (type === 'gap') {
