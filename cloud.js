@@ -74,6 +74,7 @@ function merge(remote) {
   }
   for (const [k, v] of Object.entries(remote.best || {})) S.best[k] = Math.max(num(S.best[k]), num(v));
   if (String(remote.lesson || '') > String(S.lesson || '')) S.lesson = String(remote.lesson);
+  if (remote.teacher) { const mine = S.teacher; S.teacher = mine ? {...mine, errors: [...(mine.errors || []), ...(remote.teacher.errors || [])].filter((e, i, a) => a.findIndex(x => x.right === e.right && x.lang === e.lang) === i).slice(0, 40)} : remote.teacher; }
   if (remote.voice && !S.voice) S.voice = remote.voice;
   if (remote.hero?.model && (!S.hero?.model || S.uid !== session.id)) S.hero = remote.hero;
   S.lessons ||= {};
@@ -150,7 +151,7 @@ function gate() {
   g.innerHTML = `<div class="gate-box"><img class="logo" src="logo-512.png" alt=""><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
     <button class="gbtn" id="ggoogle"><b>G</b> Entrar con Google</button>
     <button class="ghost" id="gguest">Entrar como invitado</button>
-    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 39</small></div>`;
+    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 40</small></div>`;
   document.body.append(g);
   el('ggoogle').onclick = login;
   el('gguest').onclick = () => {

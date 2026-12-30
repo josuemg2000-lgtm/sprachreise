@@ -396,3 +396,35 @@ img.koffi{border-radius:24%;box-shadow:0 8px 20px #0006;transform-origin:50% 90%
 .switch input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--main)}
 .switch input[type=range]{width:55%;padding:0;accent-color:var(--main);border:0}
 .switch select{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:6px}
+
+/* profesor */
+#teacher-fab{position:fixed;right:max(12px,calc(50% - 248px));bottom:calc(84px + env(safe-area-inset-bottom));z-index:9;width:66px;height:66px;padding:0;border-radius:50%;overflow:hidden;border:3px solid #fff;background:linear-gradient(150deg,var(--main),var(--main2));box-shadow:0 8px 22px #0007}
+#teacher-fab img{width:100%;height:100%;object-fit:cover;object-position:50% 2%}
+#teacher-fab span{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:.65rem;font-weight:800}
+#teacher-fab[hidden]{display:none}
+#teacher-stage{position:relative;height:250px;display:flex;justify-content:center;border-radius:24px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--main2) 55%,transparent),transparent 70%)}
+#teacher-stage img{height:100%;transform-origin:50% 100%;animation:breathe 3s ease-in-out infinite}
+#teacher-stage .mood{position:absolute;top:8px;right:18%;font-size:2.4rem}
+#teacher-stage[data-state=talking] img{animation:speak .42s ease-in-out infinite alternate}
+#teacher-stage[data-state=listening] img{animation:none;transform:rotate(-3deg)}
+#teacher-stage[data-state=thinking] img{animation:sway 1.6s ease-in-out infinite alternate}
+#teacher-stage[data-state=happy] img{animation:hop .7s ease-in-out infinite}
+#teacher-stage[data-state=sad] img{animation:shake .5s ease-in-out 2}
+@keyframes speak{from{transform:scale(1) rotate(-.6deg)}to{transform:scale(1.025,1.012) rotate(.8deg)}}
+.tsettings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;font-size:.75rem;color:var(--muted)}
+.tsettings select{display:block;width:100%;font:inherit;font-size:.85rem;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:7px 2px}
+.tmsg{background:var(--card);border-radius:18px 18px 18px 4px;padding:10px 12px;margin:8px 36px 8px 0;animation:in .25s}
+.tmsg p{margin:0;font-size:1.1rem}
+.tmsg.mine{margin:8px 0 8px 36px;border-radius:18px 18px 4px 18px;background:linear-gradient(135deg,var(--main),var(--main2));color:#fff}
+.tmsg small{display:block;margin-top:5px}
+.tmsg .fix{color:var(--ok);font-weight:700}
+.ttools{display:flex;gap:6px;margin-top:8px}
+.ttools button{min-height:0;padding:6px 10px;font-size:.85rem}
+#tform{display:flex;gap:8px;margin-top:6px}
+#tform input{flex:1;min-width:0;font-size:1rem}
+#tform button{flex:none;width:54px}
+#tform #tmic{background:linear-gradient(150deg,var(--main),var(--main2));border:0}
+.guide{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.guide img{width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:50% 2%;background:linear-gradient(150deg,var(--main),var(--main2))}
+.guide p{margin:0;background:var(--card);border-radius:16px 16px 16px 4px;padding:10px 12px}
+.stop .me{pointer-events:auto;cursor:pointer}
