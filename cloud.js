@@ -74,6 +74,7 @@ function merge(remote) {
   }
   for (const [k, v] of Object.entries(remote.best || {})) S.best[k] = Math.max(num(S.best[k]), num(v));
   if (String(remote.lesson || '') > String(S.lesson || '')) S.lesson = String(remote.lesson);
+  if (remote.hero && (!S.hero || S.uid !== session.id)) S.hero = remote.hero;
   S.calls ||= {};
   for (const [k, v] of Object.entries(remote.calls || {})) S.calls[k] = Math.max(num(S.calls[k]), num(v));
   S.total = {games: Math.max(num(S.total?.games), num(remote.total?.games)), combo: Math.max(num(S.total?.combo), num(remote.total?.combo))};
@@ -146,7 +147,7 @@ function gate() {
   g.innerHTML = `<div class="gate-box"><img class="logo" src="logo-512.png" alt=""><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
     <button class="gbtn" id="ggoogle"><b>G</b> Entrar con Google</button>
     <button class="ghost" id="gguest">Entrar como invitado</button>
-    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 32</small></div>`;
+    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 33</small></div>`;
   document.body.append(g);
   el('ggoogle').onclick = login;
   el('gguest').onclick = () => {
