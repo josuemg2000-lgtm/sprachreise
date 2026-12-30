@@ -72,12 +72,35 @@ function mark(w, ok) {
 const dueWords = () => ALL.filter(w => S.boxes[wkey(w)] && S.boxes[wkey(w)].due <= day());
 const learned = words => words.filter(w => (S.boxes[wkey(w)]?.n || 0) >= 2).length;
 
+// Voz: se elige la más clara del móvil. Las voces "de broma" y robóticas se descartan.
+const BAD_VOICES = /eloquence|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|compact/i;
+const GOOD_VOICES = /premium|enhanced|mejorada|natural|neural|siri|google|anna|petra|markus|daniel|kate|samantha|thomas|audrey|amélie|alice|federica|joana|catarina|xander|ellen|alva|klara|nora|sara/i;
+let voices = [];
+if ('speechSynthesis' in window) {
+  const load = () => voices = speechSynthesis.getVoices();
+  load(); speechSynthesis.addEventListener?.('voiceschanged', load);
+}
+function bestVoice(lang) {
+  const tag = v => v.lang.replace('_', '-').toLowerCase(), want = lang.toLowerCase();
+  const score = v => (tag(v) === want ? 4 : 0) + (GOOD_VOICES.test(v.name) ? 2 : 0) + (/premium|enhanced|mejorada|natural|neural/i.test(v.name + v.voiceURI) ? 3 : 0)
+    - (BAD_VOICES.test(v.name) ? 10 : 0) - (/eloquence|compact/i.test(v.voiceURI || '') ? 8 : 0);
+  return voices.filter(v => tag(v).startsWith(want.slice(0, 2)) || (want.startsWith('nb') && tag(v).startsWith('no')))
+    .sort((x, y) => score(y) - score(x))[0];
+}
+let speakTimer;
 function speak(text, rate = .9) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = LANGS[S.lang].voice; u.rate = rate;
-  speechSynthesis.speak(u);
+  clearTimeout(speakTimer);
+  // Se espera a que acabe el pitido de acierto o fallo: así no se pisan y no se corta la primera sílaba.
+  speakTimer = setTimeout(() => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = LANGS[S.lang].voice;
+    const v = bestVoice(u.lang);
+    if (v) u.voice = v;
+    u.rate = Math.min(rate, .82); u.pitch = 1; u.volume = 1;
+    speechSynthesis.speak(u);
+  }, 380);
 }
 
 // --- pantallas ---
