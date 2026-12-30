@@ -88,7 +88,7 @@ function bestVoice(lang) {
     .sort((x, y) => score(y) - score(x))[0];
 }
 let speakTimer;
-function speak(text, rate = .9) {
+function speak(text, rate = 1) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   clearTimeout(speakTimer);
@@ -96,9 +96,10 @@ function speak(text, rate = .9) {
   speakTimer = setTimeout(() => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = LANGS[S.lang].voice;
+    // Solo se impone una voz si es de las mejoradas; si no, el móvil usa la suya, que suena menos robótica.
     const v = bestVoice(u.lang);
-    if (v) u.voice = v;
-    u.rate = Math.min(rate, .82); u.pitch = 1; u.volume = 1;
+    if (v && /premium|enhanced|mejorada|natural|neural/i.test(v.name + v.voiceURI)) u.voice = v;
+    u.rate = rate;
     speechSynthesis.speak(u);
   }, 380);
 }
