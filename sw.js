@@ -1,5 +1,5 @@
-const CACHE = 'sprachreise-v33';
-const FILES = ['./', 'index.html', 'style.css', 'data.js', 'langs.js', 'advanced.js', 'levels.js', 'nordic.js', 'play.js', 'cloud.js', 'mascot.js', 'face-happy.jpg', 'face-angry.jpg', 'face-furious.jpg', 'journey.js', 'study.js', 'scenery.js', 'hero.js', 'privacidad.html', 'app.js', 'manifest.webmanifest', 'logo-180.png', 'logo-192.png', 'logo-512.png'];
+const CACHE = 'sprachreise-v34';
+const FILES = ['./', 'index.html', 'style.css', 'data.js', 'langs.js', 'advanced.js', 'levels.js', 'nordic.js', 'play.js', 'cloud.js', 'mascot.js', 'face-happy.jpg', 'face-angry.jpg', 'face-furious.jpg', 'journey.js', 'study.js', 'scenery.js', 'hero.js', 'hero-1.png', 'hero-2.png', 'hero-3.png', 'hero-4.png', 'privacidad.html', 'app.js', 'manifest.webmanifest', 'logo-180.png', 'logo-192.png', 'logo-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
