@@ -379,3 +379,13 @@ img.koffi{border-radius:24%;box-shadow:0 8px 20px #0006;transform-origin:50% 90%
 .hero-btn .me-svg{width:52px;height:52px}
 .walking img{transform-origin:50% 100%;animation:waddle .34s ease-in-out infinite alternate}
 @keyframes waddle{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+
+/* lecciones */
+.lesson-card{position:relative;background:var(--card);border-radius:22px;padding:16px;margin-bottom:12px;border:2px solid var(--main)}
+.lesson-card>b{font-size:1.2rem;display:block}
+.lesson-card p{margin:6px 0}
+.lesson-card small{display:block}
+.lesson-card .lv{position:absolute;right:14px;top:14px;background:#ffc800;color:#241a00;font-weight:800;border-radius:99px;padding:2px 12px}
+.step{text-align:center;font-weight:800;color:var(--main);margin:10px 0 0}
+.study li{cursor:pointer}
+.gapline{line-height:1.5}

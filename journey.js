@@ -54,7 +54,8 @@ const ROUTES = {
 // Etapas del viaje: [primera lección, cuántas]. Cada una acaba en una llamada-examen.
 const STAGES = [[0,4],[4,4],[8,4],[12,4],[16,4],[20,2],[22,2],[24,2]];
 const stageUnits = s => UNITS.slice(STAGES[s][0], STAGES[s][0] + STAGES[s][1]);
-const unitDone = u => learned(u.words) >= 8;
+// Superada con su lección, o sabiendo ya la mayoría de sus palabras.
+const unitDone = u => learned(u.words) >= 8 || (S.lessons?.[S.lang + ':' + u.id] || 0) >= 70;
 const passed = s => (S.calls?.[S.lang + ':' + s] || 0) >= 70;
 
 function journeyMap() {

@@ -56,7 +56,7 @@ function merge(remote) {
   if (!remote || !Object.keys(remote).length) return;
   const sameAccount = S.uid === session.id;
   // Otra cuenta usó antes este móvil: no se mezclan sus datos.
-  if (S.uid && !sameAccount) Object.assign(S, {xp: 0, streak: 0, last: '', today: 0, boxes: {}, best: {}, calls: {}, lesson: '', total: null, daily: null, name: ''});
+  if (S.uid && !sameAccount) Object.assign(S, {xp: 0, streak: 0, last: '', today: 0, boxes: {}, best: {}, calls: {}, lessons: {}, lesson: '', total: null, daily: null, name: ''});
   if (!sameAccount || !S.name) {
     if (remote.name) S.name = String(remote.name).slice(0, 20);
     if (AVATARS.includes(remote.avatar)) S.avatar = remote.avatar;
@@ -75,6 +75,8 @@ function merge(remote) {
   for (const [k, v] of Object.entries(remote.best || {})) S.best[k] = Math.max(num(S.best[k]), num(v));
   if (String(remote.lesson || '') > String(S.lesson || '')) S.lesson = String(remote.lesson);
   if (remote.hero?.model && (!S.hero?.model || S.uid !== session.id)) S.hero = remote.hero;
+  S.lessons ||= {};
+  for (const [k, v] of Object.entries(remote.lessons || {})) S.lessons[k] = Math.max(num(S.lessons[k]), num(v));
   S.calls ||= {};
   for (const [k, v] of Object.entries(remote.calls || {})) S.calls[k] = Math.max(num(S.calls[k]), num(v));
   S.total = {games: Math.max(num(S.total?.games), num(remote.total?.games)), combo: Math.max(num(S.total?.combo), num(remote.total?.combo))};
@@ -147,7 +149,7 @@ function gate() {
   g.innerHTML = `<div class="gate-box"><img class="logo" src="logo-512.png" alt=""><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
     <button class="gbtn" id="ggoogle"><b>G</b> Entrar con Google</button>
     <button class="ghost" id="gguest">Entrar como invitado</button>
-    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 34</small></div>`;
+    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 35</small></div>`;
   document.body.append(g);
   el('ggoogle').onclick = login;
   el('gguest').onclick = () => {
