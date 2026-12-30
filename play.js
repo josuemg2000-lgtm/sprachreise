@@ -124,14 +124,14 @@ function awardsTab() {
   const m = MEDALS();
   show(`${topBar()}<h2>Tus logros 🏆</h2><p class="hint">${m.filter(x => x[3] >= x[4]).length} de ${m.length} conseguidos</p>
   <div class="grid">${m.map(([i, n, d, v, max]) => `<div class="medal ${v >= max ? 'won' : ''}"><span class="ic">${i}</span><b>${n}</b><small>${d}</small><progress max="${max}" value="${Math.min(v, max)}"></progress></div>`).join('')}</div>
-  <p class="note">© 2026 SprachReise. Todos los derechos reservados. Versión 38.</p>`);
+  <p class="note">© 2026 SprachReise. Todos los derechos reservados. Versión 39.</p>`);
   wireTop();
 }
 
 // ---------- mini juegos ----------
 function result(title, icon, points, key, again) {
   const record = points > (S.best[key] || 0);
-  if (record) { S.best[key] = points; confetti(); beep(523, 659, 784, 1047); }
+  if (record) { S.best[key] = points; confetti(); beep(523, 659, 784, 1047); window.react?.('reward', 600); }
   played();
   show(`${bar(title)}<div class="done"><div class="big">${record ? '🏆' : icon}</div><h2>${points} aciertos</h2>
   <p>${record ? '¡Nuevo récord!' : 'Tu récord: ' + (S.best[key] || 0)}</p><button class="wide" id="again">Otra vez</button><button class="wide alt" id="out">Salir</button></div>`);

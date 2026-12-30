@@ -40,7 +40,7 @@ function lesson(u) {
   const finish = () => {
     const pct = Math.round(score / steps.length * 100);
     S.lessons ||= {}; S.lessons[lessonKey(u)] = Math.max(S.lessons[lessonKey(u)] || 0, pct);
-    if (pct >= 70) { confetti(); beep(523, 659, 784, 1047); }
+    if (pct >= 70) { confetti(); beep(523, 659, 784, 1047); window.react?.('complete', 500); }
     played(); save();
     show(`${bar(u.name)}<div class="done"><div class="big">${pct >= 70 ? '🏆' : '💪'}</div><h2>${pct} %</h2>
       <p>${pct >= 70 ? `¡Nivel superado! Ya sabes ${GOALS[u.id]}.` : 'Necesitas un 70 % para superarlo. ¡Otra vez!'}</p>

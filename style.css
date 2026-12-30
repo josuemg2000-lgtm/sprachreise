@@ -389,3 +389,10 @@ img.koffi{border-radius:24%;box-shadow:0 8px 20px #0006;transform-origin:50% 90%
 .step{text-align:center;font-weight:800;color:var(--main);margin:10px 0 0}
 .study li{cursor:pointer}
 .gapline{line-height:1.5}
+
+/* voces */
+.voice-box{margin-top:18px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px}
+.switch input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--main)}
+.switch input[type=range]{width:55%;padding:0;accent-color:var(--main);border:0}
+.switch select{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:6px}

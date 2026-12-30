@@ -55,6 +55,7 @@ function scold() {
     <button class="wide" id="go">📚 Vale, ¡a estudiar!</button><button class="link" id="later">Luego…</button></div>`;
   document.body.append(o);
   beep(300, 220, 160);
+  window.react?.('angry', 600);
   el('go').onclick = () => { o.remove(); study(); };
   el('later').onclick = () => o.remove();
 }
