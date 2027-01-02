@@ -54,6 +54,22 @@ function teacherSays(text, known) {
   }
   watchVoice(mine);
 }
+// Cara: parpadea siempre; la boca se mueve solo mientras suena la voz.
+// Fotogramas de face-N.webp: 0 neutro, 1 boca abierta, 2 ojos cerrados, 3 sonrisa, 4 sorpresa, 5 boca medio abierta.
+const FACE_MOODS = {happy: 3, celebrate: 3, sad: 4};
+let blinkAt = 0, mouth = 0;
+setInterval(() => {
+  const stageEl = el('teacher-stage'), face = stageEl?.querySelector('.face');
+  if (!face || document.hidden) return;
+  const now = Date.now(), state = stageEl.dataset.state;
+  let frame = FACE_MOODS[state] ?? 0;
+  if (state === 'talking') frame = mouth = [0, 5, 1].filter(f => f !== mouth)[Math.random() * 2 | 0];
+  else if (!(state in FACE_MOODS)) {
+    if (now > blinkAt + 140) blinkAt = now + 2200 + Math.random() * 2800;
+    if (now >= blinkAt) frame = 2;
+  }
+  face.style.backgroundPositionX = `${frame * 20}%`;
+}, 110);
 const note = text => { if (el('tnote')) el('tnote').textContent = text; };
 
 // ---------- bocadillo ----------
@@ -226,7 +242,7 @@ function teacherScreen() {
       <span class="pill">🪙 <b id="coins">${S.coins || 0}</b></span><button type="button" id="tgear" aria-label="Ajustes del profesor">⚙️</button></div>
     <div id="teacher-stage" data-state="idle" style="background-image:url(${bg})">
       <div id="speech" class="speech"></div>
-      <img src="${teacherImg()}" alt="Tu profesor">
+      <div class="face" role="img" aria-label="Tu profesor" style="background-image:url(face-${hero().model}.webp)"></div>
       <span class="nameplate">${mission ? `${mission.p.name} · ${mission.p.who}` : `Tu profe · ${LANGS[S.lang].name} ${myLevel()}`}</span>
     </div>
     <p class="hint center" id="tnote"></p>
