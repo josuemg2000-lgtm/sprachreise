@@ -2,12 +2,10 @@
 const TEACH_URL = SB + '/functions/v1/profe';
 const STYLES = {warm: 'Cariñoso', fun: 'Divertido', patient: 'Paciente', serious: 'Serio', strict: 'Exigente'};
 const NATIVES = {es: 'Español', en: 'English', ro: 'Română', uk: 'Українська', ar: 'العربية', fr: 'Français'};
-const SITUATIONS = {free: '💬 Charla libre', cafe: '☕ Cafetería', airport: '✈️ Aeropuerto', flat: '🏠 Ver un piso', doctor: '🩺 Médico', job: '💼 Entrevista', office: '📄 Ayuntamiento', shop: '🛒 Tienda'};
-// Sin IA, cada situación usa los diálogos preparados.
-const SCRIPT = {flat: 0, doctor: 1, job: 2, office: 3};
+const SITUATIONS = {free: 'Charla libre', cafe: 'Cafetería', airport: 'Aeropuerto', flat: 'Ver un piso', doctor: 'Médico', job: 'Entrevista', office: 'Ayuntamiento', shop: 'Tienda'};
 const TONE = {
-  warm: ['¡Muy bien, cariño! 💜', 'Casi, casi. Lo intentamos juntos.'], fun: ['¡BOOM! Clavado 🎯', 'Uy, se te ha escapado un duende 🧌'],
-  patient: ['Muy bien. Sin prisa.', 'Tranquilo, lo repetimos las veces que quieras.'], serious: ['Correcto.', 'Incorrecto. Revise la forma.'],
+  warm: ['¡Muy bien, cariño!', 'Casi, casi. Lo intentamos juntos.'], fun: ['¡Boom! Clavado.', 'Uy, se te ha escapado un duende.'],
+  patient: ['Muy bien. Sin prisa.', 'Tranquilo, lo repetimos las veces que quieras.'], serious: ['Correcto.', 'Incorrecto. Revisa la forma.'],
   strict: ['Bien. Ahora más rápido.', 'No. Otra vez, con atención.'],
 };
 
@@ -27,116 +25,193 @@ function myLevel() {
   return LEVELS[Math.min(UNITS.length - 1, done.length ? Math.max(...done) + 1 : 0)] || 'A1';
 }
 
-let talk_ = {log: [], scenario: 'free'}, scripted = null, ticket = 0;
+let talk_ = {log: [], scenario: 'free'}, mission = null, ticket = 0, aiReady = null;
 const teacherImg = () => `hero-${hero().model}.png`;
+const lineOf = s => { const [es, de, en, fr, it, pt, nl, sv, no, da] = s.split('|'); return {es, de, en, fr, it, pt, nl, sv, no, da}; };
 
-function hush() { ticket++; window.speechSynthesis?.cancel(); player.pause(); ear?.abort(); stage('idle'); }
-function stage(state, emoji = '') {
-  const s = el('teacher-stage');
-  if (!s) return;
-  s.dataset.state = state;
-  s.querySelector('.mood').textContent = emoji;
+function hush() { ticket++; window.speechSynthesis?.cancel(); player.pause(); stopListening(); stage('idle'); }
+function stage(state) { const s = el('teacher-stage'); if (s) s.dataset.state = state; }
+// El personaje se mueve mientras de verdad suena la voz.
+function watchVoice(mine) {
+  let heard = false, waited = 0;
+  const tick = () => {
+    if (mine !== ticket || !el('teacher-stage')) return;
+    const on = window.speechSynthesis?.speaking || (!player.paused && !player.ended);
+    if (on) { heard = true; stage('talking'); } else if (heard || (waited += 150) > 6000) return stage('idle');
+    setTimeout(tick, 150);
+  };
+  tick();
 }
-// Habla en el idioma que estudias (voz realista si es una frase de la app; si no, la del móvil).
 function teacherSays(text, known) {
   const cfg = voiceCfg(), mine = ++ticket;
   if (!cfg.on) return;
-  stage('talking');
-  const end = () => mine === ticket && stage('idle');
-  if (known) { say(text, {role: 'avatar'}); setTimeout(end, 600 + text.length * 70); return; }
-  if (!window.speechSynthesis) return end();
-  player.pause(); speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = LANGS[S.lang].voice; u.volume = cfg.vol; u.onend = end; u.onerror = end;
-  speechSynthesis.speak(u);
-}
-
-function bubble(m) {
-  const d = document.createElement('div');
-  d.className = 'tmsg' + (m.role === 'user' ? ' mine' : '');
-  const p = document.createElement('p'); p.textContent = m.content; d.append(p);
-  const add = (cls, text) => { if (!text) return; const x = document.createElement('small'); x.className = cls; x.textContent = text; d.append(x); };
-  add('fix', m.correction && `✏️ ${m.correction}`);
-  add('why', m.explanation && `💡 ${m.explanation}`);
-  if (m.role !== 'user') {
-    const tools = document.createElement('div'); tools.className = 'ttools';
-    const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; tools.append(b); return b; };
-    if (m.say) {
-      btn('🔊', () => teacherSays(m.say, m.known));
-      btn('🎤 Repetir', () => pronounce(m.say));
-    }
-    if (m.translation) btn('🌍 Traducir', function () { add('tr', m.translation); this.remove(); });
-    if (tools.children.length) d.append(tools);
+  if (known) say(text, {role: 'avatar'});
+  else if (window.speechSynthesis) {
+    player.pause(); speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = LANGS[S.lang].voice; u.volume = cfg.vol;
+    speechSynthesis.speak(u);
   }
-  el('tlog').append(d);
-  d.scrollIntoView({block: 'end', behavior: 'smooth'});
+  watchVoice(mine);
 }
-function push_(m) { talk_.log.push(m); talk_.log = talk_.log.slice(-30); if (el('tlog')) bubble(m); }
 const note = text => { if (el('tnote')) el('tnote').textContent = text; };
 
-// Pronunciación: dice qué palabras no se han entendido.
-function pronounce(target) {
-  hush(); stage('listening', '👂');
+// ---------- bocadillo ----------
+function speech(m) {
+  const box = el('speech');
+  if (!box) return;
+  box.replaceChildren();
+  const add = (tag, cls, text) => { if (!text) return; const x = document.createElement(tag); x.className = cls; x.textContent = text; box.append(x); return x; };
+  add('p', 'said', m.content);
+  add('small', 'fix', m.correction && `Mejor así: ${m.correction}`);
+  add('small', 'why', m.explanation);
+  const tools = document.createElement('div'); tools.className = 'ttools';
+  const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; tools.append(b); };
+  if (m.say) { btn('Oír', () => teacherSays(m.say, m.known)); btn('Repetir yo', () => pronounce(m.say, m.known)); }
+  if (m.translation) btn('Traducir', e => { add('small', 'tr', m.translation); box.append(tools); e.target.remove(); });
+  if (tools.children.length) box.append(tools);
+  box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+}
+function push_(m) { talk_.log.push(m); talk_.log = talk_.log.slice(-30); if (m.role !== 'user') speech(m); }
+
+// ---------- pronunciación ----------
+function pronounce(target, known) {
+  hush(); stage('listening');
   listen(LANGS[S.lang].voice, heard => {
     const got = new Set(heard.flatMap(h => clean(h).split(' ')));
     const words = target.split(/\s+/).filter(w => clean(w));
     const missed = words.filter(w => !got.has(clean(w)));
-    const score = Math.round((1 - missed.length / words.length) * 100);
-    if (heard.some(h => alike(h, target)) || !missed.length) { stage('happy', '🎉'); addXP(5); note(`Pronunciación: ${Math.max(score, 90)} %. ${TONE[teach().style][0]}`); }
-    else { stage('sad', '🤔'); remember(heard[0], target); note(`Entendí «${heard[0]}» (${score} %). Practica: ${missed.join(', ')}`); }
-  }, msg => { note(msg); stage('idle'); });
+    if (!missed.length || heard.some(h => alike(h, target))) { stage('happy'); addXP(5); sfx('correct'); note(`Te he entendido bien. ${TONE[teach().style][0]}`); }
+    else { stage('sad'); sfx('wrong'); remember(heard[0], target); note(`Entendí «${heard[0]}». Practica: ${missed.join(', ')}`); }
+  }, msg => {
+    note(msg);
+    if (!msg || msg.startsWith('🔴')) return;
+    stage('idle');
+    if (navigator.mediaDevices && window.MediaRecorder) offerRecording(target, known);
+  });
+}
+// Sin reconocimiento: te grabas, te oyes y comparas con el modelo.
+function offerRecording(target, known) {
+  const box = el('record');
+  if (!box) return;
+  box.innerHTML = '<button type="button" class="wide alt">Grabarme y comparar</button><div></div>';
+  box.firstChild.onclick = () => { hush(); recordVoice(url => {
+    box.lastChild.innerHTML = '<div class="row"><button type="button">Mi voz</button><button type="button">El modelo</button></div>';
+    const [mine, model] = box.querySelectorAll('.row button');
+    const audioEl = new Audio(url);
+    mine.onclick = () => audioEl.play();
+    model.onclick = () => teacherSays(target, known);
+    note('Escúchate y compara.');
+  }, note); };
 }
 
-// ---------- sin IA: diálogos preparados ----------
-const lineOf = s => { const [es, de, en, fr, it, pt, nl, sv, no, da] = s.split('|'); return {es, de, en, fr, it, pt, nl, sv, no, da}; };
-function scriptedQuestion() {
-  const k = SCRIPT[talk_.scenario] ?? (Math.random() * TALKS.length | 0);
-  const turn = TALKS[k].turns[Math.random() * TALKS[k].turns.length | 0].map(lineOf);
-  scripted = {q: turn[0], right: turn[1]};
-  push_({role: 'assistant', content: t(scripted.q), say: t(scripted.q), known: true, translation: scripted.q.es, explanation: `Contéstame: «${scripted.right.es}»`});
-  teacherSays(t(scripted.q), true);
+// ---------- misiones (diálogos guionizados y coherentes) ----------
+const missionKey = p => S.lang + ':' + p.id;
+function startMission(id) {
+  hush();
+  mission = {p: PLACES.find(p => p.id === id), i: 0, fails: 0};
+  talk_.log = [];
 }
-function scriptedAnswer(text) {
-  const q = clean(text);
-  const asked = /que significa|como se dice|explica|que es/.test(q);
-  if (asked) {
-    const word = ALL.find(w => q.includes(clean(t(w)).replace(/^(der|die|das|the|le|la|il|o|a|de|het) /, '')) || q.includes(clean(w.es.replace(/^(el|la|los|las) /, ''))));
-    const u = word && UNITS.find(n => n.words.includes(word));
-    push_({role: 'assistant', content: word ? `${t(word)} = ${word.es}` : 'Esa no la tengo apuntada.', say: word && t(word), known: !!word, explanation: u ? (u.tip[S.lang] || LANGS[S.lang].tip) : 'Con la inteligencia artificial activada podré explicarte cualquier cosa.'});
-    return;
+function missionTurn() {
+  const {p, i} = mission, [q, right] = p.turns[i].map(lineOf);
+  mission.right = right;
+  note('Contesta tocando, hablando o escribiendo.');
+  el('record').replaceChildren();
+  progress(i, p.turns.length);
+  push_({role: 'assistant', content: t(q), say: t(q), known: true, translation: q.es});
+  teacherSays(t(q), true);
+  // Las respuestas falsas salen de otros lugares, así solo encaja una.
+  const others = shuffle(PLACES.filter(x => x !== p).flatMap(x => x.turns.map(turn => lineOf(turn[1])))).slice(0, 2);
+  const box = el('answers');
+  box.replaceChildren(...shuffle([right, ...others]).map(o => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t(o);
+    b.onclick = () => judge([t(o)], b);
+    return b;
+  }));
+}
+function judge(heard, button) {
+  if (!mission?.right || mission.busy) return;
+  const target = t(mission.right);
+  if (heard.some(h => alike(h, target))) {
+    mission.busy = true;
+    stage('happy'); hit(true); addXP(10);
+    button?.classList.add('ok');
+    note(`${TONE[teach().style][0]} «${mission.right.es}»`);
+    say(target, {role: 'avatar'});
+    const mine = mission;
+    setTimeout(() => {
+      if (mission !== mine || !el('answers')) return;
+      mission.busy = false; mission.i++;
+      mission.i < mission.p.turns.length ? missionTurn() : missionEnd();
+    }, 1700);
+  } else {
+    mission.fails++; stage('sad'); hit(false); remember(heard[0], target);
+    if (button) { button.classList.add('bad'); button.disabled = true; }
+    note(`${TONE[teach().style][1]}${button ? '' : ` He entendido «${heard[0]}».`}`);
   }
-  if (!scripted) return scriptedQuestion();
-  const ok = alike(text, t(scripted.right));
-  if (ok) { stage('happy', '😄'); addXP(8); push_({role: 'assistant', content: TONE[teach().style][0]}); scripted = null; setTimeout(() => el('tlog') && scriptedQuestion(), 900); }
-  else {
-    stage('sad', '🤔'); remember(text, t(scripted.right));
-    push_({role: 'assistant', content: `${TONE[teach().style][1]}`, correction: t(scripted.right), say: t(scripted.right), known: true, translation: scripted.right.es});
-  }
+}
+function missionEnd() {
+  const {p, fails} = mission, stars = fails === 0 ? 3 : fails <= 2 ? 2 : 1, coins = stars * 10;
+  S.missions ||= {};
+  const before = S.missions[missionKey(p)] || 0;
+  S.missions[missionKey(p)] = Math.max(before, stars);
+  S.coins = (S.coins || 0) + coins;
+  addXP(stars * 10); played(); save();
+  mission.right = null;
+  progress(1, 1);
+  stage('celebrate'); sfx('mission'); setTimeout(() => sfx('reward'), 600); confetti();
+  window.react?.('complete', 1400);
+  note('');
+  el('speech').innerHTML = `<p class="said">¡Misión cumplida!</p><div class="medals">${[1, 2, 3].map(n => `<i class="${n <= stars ? 'on' : ''}">★</i>`).join('')}</div><small>+${coins} monedas${before ? '' : ' · lugar descubierto'}</small>`;
+  el('record').replaceChildren();
+  el('answers').innerHTML = '<button type="button">Repetir misión</button><button type="button">Elegir otro lugar</button>';
+  const [again, other] = el('answers').children;
+  again.onclick = () => { startMission(p.id); teacherScreen(); };
+  other.onclick = () => { mission = null; talk_.log = []; teacherScreen(); };
+  el('controls').hidden = true; el('tform').hidden = true;
+  el('coins').textContent = S.coins;
+}
+function progress(n, total) {
+  const bar_ = el('mbar');
+  if (bar_) { bar_.firstElementChild.style.width = n / total * 100 + '%'; bar_.lastElementChild.textContent = total > 1 ? `${Math.min(n + 1, total)} / ${total}` : 'Completada'; }
+}
+function placeButtons(box) {
+  box.className = 'places';
+  box.replaceChildren(...PLACES.map(p => {
+    const b = document.createElement('button'); b.type = 'button';
+    const stars = S.missions?.[missionKey(p)] || 0;
+    b.innerHTML = `<span>${p.icon}</span><b>${p.name}</b><i>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</i>`;
+    b.onclick = () => { startMission(p.id); teacherScreen(); };
+    return b;
+  }));
 }
 
-// ---------- con IA ----------
+// ---------- conversación libre (IA) ----------
+async function aiAvailable() {
+  if (!session) return false;
+  if (!aiReady) try { aiReady = (await (await fetch(TEACH_URL, {headers: {apikey: SB_KEY}})).json()).configured; } catch {}
+  return !!aiReady;
+}
 async function ask(text) {
   hush();
+  if (mission) return judge([text]);
   push_({role: 'user', content: text});
   teach().talks++; save();
-  if (!session) return scriptedAnswer(text);
-  stage('thinking', '💭');
+  note(`Tú: ${text}`);
+  stage('thinking');
   const mine = ++ticket;
   try {
     const r = await fetch(TEACH_URL, {method: 'POST', headers: {apikey: SB_KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json'}, signal: AbortSignal.timeout(20000),
       body: JSON.stringify({lang: S.lang, level: myLevel(), personality: teach().style, scenario: talk_.scenario, native: teach().native,
         memory: difficulties().map(e => e.right).join('; '), messages: talk_.log.filter(m => m.content).map(m => ({role: m.role, content: m.content}))})});
-    if (mine !== ticket || !el('tlog')) return; // te ha interrumpido o has salido
-    if (!r.ok) {
-      note(r.status === 429 ? 'Has llegado al límite de hoy con la IA: seguimos con diálogos preparados.' : 'La inteligencia artificial aún no está disponible: seguimos con diálogos preparados.');
-      stage('idle'); return scriptedAnswer(text);
-    }
+    if (mine !== ticket || !el('speech')) return; // te ha interrumpido o has salido
+    if (!r.ok) { stage('sad'); return note(r.status === 429 ? 'Has llegado al límite de mensajes de hoy. Las misiones siguen abiertas.' : 'La inteligencia artificial no ha respondido. Inténtalo otra vez.'); }
     const a = await r.json();
     if (a.correction) remember(text, a.correction);
     push_({role: 'assistant', content: a.reply, say: a.reply, translation: a.translation, correction: a.correction, explanation: a.explanation});
     teacherSays(a.reply);
-    stage('talking', {joy: '😄', surprise: '😮', sadness: '🤗', enthusiasm: '🤩'}[a.emotion] || '');
-  } catch { if (mine === ticket) { stage('idle'); note('Sin conexión: seguimos con diálogos preparados.'); scriptedAnswer(text); } }
+    if (a.correction) stage('sad');
+  } catch { if (mine === ticket) { stage('idle'); note('Sin conexión. Inténtalo de nuevo.'); } }
 }
 
 // ---------- pantalla ----------
@@ -144,44 +219,70 @@ function teacherScreen() {
   current = null;
   const m = teach();
   const opts = (o, sel) => Object.entries(o).map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${n}</option>`).join('');
-  show(`${bar('Tu profesor')}
-    <div id="teacher-stage" data-state="idle"><span class="mood"></span><img src="${teacherImg()}" alt="Tu profesor"></div>
-    <div class="tsettings">
-      <label>Situación<select id="scn">${opts(SITUATIONS, talk_.scenario)}</select></label>
+  const scenes = PHOTOS[S.lang], bg = scenes[mission ? PLACES.indexOf(mission.p) % scenes.length : 0];
+  show(`<div class="rpg">
+    <div class="hud"><button type="button" class="back" id="back" aria-label="Volver">‹</button>
+      <div class="mbar" id="mbar"><i></i><span></span></div>
+      <span class="pill">🪙 <b id="coins">${S.coins || 0}</b></span><button type="button" id="tgear" aria-label="Ajustes del profesor">⚙️</button></div>
+    <div id="teacher-stage" data-state="idle" style="background-image:url(${bg})">
+      <div id="speech" class="speech"></div>
+      <img src="${teacherImg()}" alt="Tu profesor">
+      <span class="nameplate">${mission ? `${mission.p.name} · ${mission.p.who}` : `Tu profe · ${LANGS[S.lang].name} ${myLevel()}`}</span>
+    </div>
+    <p class="hint center" id="tnote"></p>
+    <div id="answers"></div><div id="record"></div>
+    <div class="controls" id="controls" hidden><button type="button" id="micnative">En mi idioma</button><button type="button" id="tmic" class="mic" aria-label="Hablar">🎤</button><button type="button" id="kb">Escribir</button></div>
+    <form id="tform" hidden><input id="tin" autocomplete="off" maxlength="200" placeholder="Escribe aquí…"><button>Enviar</button></form>
+    <div class="sheet" id="sheet" hidden><div>
+      <h3>Tu profesor</h3>
       <label>Carácter<select id="sty">${opts(STYLES, m.style)}</select></label>
       <label>Te explica en<select id="nat">${opts(NATIVES, m.native)}</select></label>
-    </div>
-    <p class="hint center">Nivel ${myLevel()} · ${LANGS[S.lang].name}${session ? '' : ' · entra con Google para conversar con inteligencia artificial'}</p>
-    <div id="tlog"></div><p class="hint center" id="tnote"></p>
-    <form id="tform"><button type="button" id="tmic" aria-label="Hablar">🎤</button><input id="tin" autocomplete="off" maxlength="200" placeholder="Escribe o pregunta…"><button aria-label="Enviar">➤</button></form>
-    <div class="row"><button type="button" id="micnative">🎤 En mi idioma</button><button type="button" id="stop">✋ Para</button></div>
-    ${difficulties().length ? `<h3>Lo que más te cuesta</h3><ul class="list" id="weak"></ul>` : ''}`);
-  wireBack();
-  talk_.log.forEach(bubble);
-  difficulties().forEach(e => { const li = document.createElement('li'); li.textContent = e.right; li.onclick = () => teacherSays(e.right); el('weak').append(li); });
-  el('scn').onchange = () => { talk_ = {log: [], scenario: el('scn').value}; scripted = null; hush(); teacherScreen(); };
+      <label>Situación de la charla libre<select id="scn">${opts(SITUATIONS, talk_.scenario)}</select></label>
+      <h3>Lo que más te cuesta</h3><ul class="list" id="weak"></ul>
+      <h3>Diario de la conversación</h3><div id="tlog"></div>
+      <button type="button" class="wide" id="closeSheet">Cerrar</button></div></div>
+  </div>`);
+  el('back').onclick = () => { if (mission) { mission = null; talk_.log = []; hush(); teacherScreen(); } else back(); };
+  el('tgear').onclick = () => {
+    hush(); el('sheet').hidden = false;
+    el('weak').replaceChildren(...difficulties().map(e => { const li = document.createElement('li'); li.textContent = e.right; li.onclick = () => teacherSays(e.right); return li; }));
+    el('tlog').replaceChildren(...talk_.log.map(x => { const p = document.createElement('p'); p.textContent = (x.role === 'user' ? 'Tú: ' : 'Profe: ') + x.content; return p; }));
+  };
+  el('closeSheet').onclick = () => el('sheet').hidden = true;
   el('sty').onchange = () => { teach().style = el('sty').value; save(); };
   el('nat').onchange = () => { teach().native = el('nat').value; save(); };
+  el('scn').onchange = () => { talk_ = {log: [], scenario: el('scn').value}; mission = null; teacherScreen(); };
+  el('kb').onclick = () => { el('tform').hidden = !el('tform').hidden; if (!el('tform').hidden) el('tin').focus(); };
   el('tform').onsubmit = e => { e.preventDefault(); const v = el('tin').value.trim(); if (v) { el('tin').value = ''; ask(v); } };
-  const hear = lang => () => { hush(); stage('listening', '👂'); listen(lang, heard => { note(''); ask(heard[0]); }, msg => { note(msg); if (!msg.startsWith('🔴')) stage('idle'); }); };
-  el('tmic').onclick = hear(LANGS[S.lang].voice);
-  el('micnative').onclick = hear(({es: 'es-ES', en: 'en-GB', ro: 'ro-RO', uk: 'uk-UA', ar: 'ar-SA', fr: 'fr-FR'})[m.native]);
-  el('stop').onclick = hush;
-  if (!talk_.log.length) {
-    const hello = `${LANGS[S.lang].hello[1]}, ${S.name}!`;
-    push_({role: 'assistant', content: hello, say: hello, explanation: `Soy tu profesor de ${LANGS[S.lang].name.toLowerCase()}. Háblame o escribe; si quieres que me calle, pulsa «Para».`});
-    if (!session) setTimeout(() => el('tlog') && !scripted && scriptedQuestion(), 1200);
-    else teacherSays(hello);
-  }
+  const hear = (lang, handle) => () => { hush(); stage('listening'); listen(lang, handle, msg => { note(msg); if (msg && !msg.startsWith('🔴')) stage('idle'); }); };
+  el('tmic').onclick = hear(LANGS[S.lang].voice, heard => mission ? judge(heard) : ask(heard[0]));
+  el('micnative').onclick = hear(({es: 'es-ES', en: 'en-GB', ro: 'ro-RO', uk: 'uk-UA', ar: 'ar-SA', fr: 'fr-FR'})[m.native], heard => ask(heard[0]));
+
+  if (mission) { el('controls').hidden = false; el('micnative').hidden = true; return missionTurn(); }
+  el('mbar').hidden = true;
+  const hello = `${LANGS[S.lang].hello[1]}, ${S.name}!`;
+  speech(talk_.log.filter(x => x.role !== 'user').at(-1) || {content: hello, say: hello, explanation: '¿A dónde vamos hoy?'});
+  placeButtons(el('answers'));
+  const shown = el('speech');
+  aiAvailable().then(ready => {
+    if (el('speech') !== shown || mission) return;
+    if (ready) { el('controls').hidden = false; note('Habla o escribe lo que quieras, o elige un lugar.'); return; }
+    note(session ? 'La charla libre con inteligencia artificial aún no está activada. Las misiones sí funcionan.' : 'Para la charla libre hay que entrar con Google y activar la inteligencia artificial. Las misiones funcionan sin cuenta.');
+  });
 }
-const openTeacher = () => { if (el('tlog')) return; push('teacher'); teacherScreen(); };
+const openTeacher = id => {
+  mission = null;
+  if (typeof id === 'string') startMission(id);
+  if (!el('teacher-stage')) push('teacher');
+  teacherScreen();
+};
 const popBeforeTeacher = window.onpopstate;
-window.onpopstate = e => { hush(); return e.state?.v === 'teacher' ? teacherScreen() : popBeforeTeacher(e); };
+window.onpopstate = e => { hush(); if (e.state?.v === 'teacher') return teacherScreen(); mission = null; return popBeforeTeacher(e); };
 
 // Botón permanente, y el profesor también en el mapa y en las lecciones.
 const fab = document.createElement('button');
 fab.id = 'teacher-fab'; fab.setAttribute('aria-label', 'Hablar con tu profesor');
-fab.onclick = openTeacher;
+fab.onclick = () => openTeacher();
 document.body.append(fab);
 const showBeforeTeacher = show;
 show = html => {
@@ -191,4 +292,24 @@ show = html => {
   if (/class="tip">🎯/.test(html)) $.querySelector('header').insertAdjacentHTML('afterend', `<div class="guide"><img src="${teacherImg()}" alt=""><p>¡Vamos! Escucha bien, que luego te toca escribir. Si te atascas, pregúntame.</p></div>`);
 };
 addEventListener('click', e => { if (e.target.closest('.stop .me')) { e.stopPropagation(); openTeacher(); } }, true);
+
+// Los lugares, repartidos por el mapa al otro lado del camino.
+const mapBeforePlaces = learnTab;
+learnTab = () => {
+  mapBeforePlaces();
+  const map = $.querySelector('.map'), stops = [...$.querySelectorAll('.stop')];
+  if (!map) return;
+  [1, 3, 6, 8, 11, 13].forEach((at, i) => {
+    const stop = stops[at], p = PLACES[i];
+    if (!stop || !p) return;
+    const b = document.createElement('button');
+    const stars = S.missions?.[missionKey(p)] || 0;
+    b.type = 'button'; b.className = 'place' + (stars ? ' done' : '');
+    b.style.top = stop.style.top;
+    b.style[parseFloat(stop.style.left) > 50 ? 'left' : 'right'] = '3%';
+    b.innerHTML = `<span>${p.icon}</span><b>${p.name}</b><i>${stars ? '★'.repeat(stars) : 'Misión'}</i>`;
+    b.onclick = () => openTeacher(p.id);
+    map.append(b);
+  });
+};
 if (el('flag')) home();

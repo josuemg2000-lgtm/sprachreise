@@ -56,7 +56,7 @@ function merge(remote) {
   if (!remote || !Object.keys(remote).length) return;
   const sameAccount = S.uid === session.id;
   // Otra cuenta usó antes este móvil: no se mezclan sus datos.
-  if (S.uid && !sameAccount) Object.assign(S, {xp: 0, streak: 0, last: '', today: 0, boxes: {}, best: {}, calls: {}, lessons: {}, lesson: '', total: null, daily: null, name: ''});
+  if (S.uid && !sameAccount) Object.assign(S, {xp: 0, streak: 0, last: '', today: 0, boxes: {}, best: {}, calls: {}, lessons: {}, missions: {}, coins: 0, lesson: '', total: null, daily: null, name: ''});
   if (!sameAccount || !S.name) {
     if (remote.name) S.name = String(remote.name).slice(0, 20);
     if (AVATARS.includes(remote.avatar)) S.avatar = remote.avatar;
@@ -75,6 +75,10 @@ function merge(remote) {
   for (const [k, v] of Object.entries(remote.best || {})) S.best[k] = Math.max(num(S.best[k]), num(v));
   if (String(remote.lesson || '') > String(S.lesson || '')) S.lesson = String(remote.lesson);
   if (remote.teacher) { const mine = S.teacher; S.teacher = mine ? {...mine, errors: [...(mine.errors || []), ...(remote.teacher.errors || [])].filter((e, i, a) => a.findIndex(x => x.right === e.right && x.lang === e.lang) === i).slice(0, 40)} : remote.teacher; }
+  S.missions ||= {};
+  for (const [k, v] of Object.entries(remote.missions || {})) S.missions[k] = Math.max(num(S.missions[k]), num(v));
+  S.coins = Math.max(num(S.coins), num(remote.coins));
+  if (remote.audio && !S.audio) S.audio = remote.audio;
   if (remote.voice && !S.voice) S.voice = remote.voice;
   if (remote.hero?.model && (!S.hero?.model || S.uid !== session.id)) S.hero = remote.hero;
   S.lessons ||= {};
@@ -151,7 +155,7 @@ function gate() {
   g.innerHTML = `<div class="gate-box"><img class="logo" src="logo-512.png" alt=""><h1>SprachReise</h1><p>Aprende idiomas jugando</p>
     <button class="gbtn" id="ggoogle"><b>G</b> Entrar con Google</button>
     <button class="ghost" id="gguest">Entrar como invitado</button>
-    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 40</small></div>`;
+    <small>Al entrar con Google aceptas la <a href="privacidad.html">política de privacidad</a>.</small><small>Versión 41</small></div>`;
   document.body.append(g);
   el('ggoogle').onclick = login;
   el('gguest').onclick = () => {
